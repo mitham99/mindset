@@ -9,7 +9,7 @@
    PICTURE: شريط إعلانات كبير يتبدّل، وبطاقات فعاليات وأعمال ودروس بمساحات بيضاء مريحة
    COLOUR and TYPE: حبر الليل للأقسام الكبرى، بنفسجي الفكرة للحركة، ليموني الطاقة للإبراز؛ خط ثمانية ثم Readex Pro
    LAYOUT: أشرطة كاملة العرض بالتناوب بين الداكن والورقي؛ التطبيق بشريط جانبي على الحاسوب وشريط سفلي على الهاتف */
-:root{color-scheme:light dark;--bg:light-dark(#F6F5FB,#0E0C1F);--card:light-dark(#FFFFFF,#1A1736);--ink:light-dark(#15132B,#F1EFFA);--mute:light-dark(#57536F,#B8B3D9);--line:light-dark(#E4E1F0,#2E2A52);--soft:light-dark(#EEEAFF,#252050);--vio:#6B4EFF;--lime:#D4F24A;--deep:#15132B;--deep2:#1E1B3D;--acc:var(--vio);--ok:light-dark(#1F7A4D,#7BE0A8);--warn:light-dark(#9A5600,#FFC069)}
+:root{color-scheme:light;--bg:light-dark(#F6F5FB,#0E0C1F);--card:light-dark(#FFFFFF,#1A1736);--ink:light-dark(#15132B,#F1EFFA);--mute:light-dark(#57536F,#B8B3D9);--line:light-dark(#E4E1F0,#2E2A52);--soft:light-dark(#EEEAFF,#252050);--vio:#6B4EFF;--lime:#D4F24A;--deep:#15132B;--deep2:#1E1B3D;--acc:var(--vio);--ok:light-dark(#1F7A4D,#7BE0A8);--warn:light-dark(#9A5600,#FFC069)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 'Thmanyah Sans',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
