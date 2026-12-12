@@ -322,13 +322,17 @@ const pvImg = () => { $('#evPv').innerHTML = evImg ? `<img src="${evImg}" alt="�
 function openEv(id) {
   const e = id ? evById(id) : null, f = $('#fEv'); lastFocus = document.activeElement; f.reset(); $('#eEv').textContent = '';
   f.id.value = e ? e.id : ''; evImg = e && safeImg(e.img) || ''; evImgDirty = false; pvImg();
-  if (e) { ['title', 'type', 'place', 'start', 'end', 't1', 't2', 'dl', 'seats', 'dur', 'note', 'desc'].forEach(k => { f[k].value = e[k] ?? '' }); f.tags.value = (e.tags || []).join('، ') }
+  fillTimes(f.t1, e ? e.t1 : '17:00'); fillTimes(f.t2, e ? e.t2 : '19:00');
+  if (e) { ['title', 'type', 'place', 'start', 'end', 'dl', 'seats', 'dur', 'note', 'desc'].forEach(k => { f[k].value = e[k] ?? '' }); f.tags.value = (e.tags || []).join('، ') }
   $('#evT').textContent = e ? 'تعديل الفعالية' : 'فعالية جديدة'; $('#evSubmit').textContent = e ? 'حفظ التعديلات' : me.role === 'manager' ? 'نشر الفعالية' : 'حفظ وإرسال للاعتماد';
   $('#evd').classList.add('on'); setTimeout(() => f.title.focus(), 60)
 }
+const TIMES = (() => { const o = []; for (let m = 6 * 60; m <= 23 * 60 + 30; m += 30) o.push(`${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); return o })();
+function fillTimes(sel, val) { const list = TIMES.includes(val) || !val ? TIMES : [...TIMES, val].sort(); sel.innerHTML = list.map(t => `<option value="${t}">${hm(t).replace(' ص', ' صباحاً').replace(' م', ' مساءً')}</option>`).join(''); sel.value = val || '17:00' }
 function readImg(file) { return new Promise((res, rej) => { if (!file || !/^image\//.test(file.type)) return rej('type'); const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, 1080 / im.width, 1350 / im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); let q = .86, d = c.toDataURL('image/jpeg', q); while (d.length > 1400000 && q > .5) { q -= .08; d = c.toDataURL('image/jpeg', q) } res(d) }; im.onerror = () => rej('img'); im.src = r.result }; r.onerror = () => rej('read'); r.readAsDataURL(file) }) }
+function dataBlob(dataUrl) { const [h, b] = dataUrl.split(','), bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: h.slice(5, h.indexOf(';')) }) }
 async function uploadPoster(dataUrl) {
-  const blob = await (await fetch(dataUrl)).blob(), path = `${crypto.randomUUID()}.jpg`;
+  const blob = dataBlob(dataUrl), path = `${crypto.randomUUID()}.jpg`;
   const { error } = await sb.storage.from('posters').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
   if (error) throw error;
   return sb.storage.from('posters').getPublicUrl(path).data.publicUrl
@@ -633,7 +637,7 @@ sub('#fEv', async (form, f) => {
   const err = !String(f.title).trim() ? 'اكتب عنوان الفعالية.' : !String(f.place).trim() ? 'اكتب مكان الفعالية.' : !f.start ? 'حدّد تاريخ البداية.' : f.end && f.end < f.start ? 'تاريخ النهاية قبل تاريخ البداية.' : !f.t1 || !f.t2 || f.t2 <= f.t1 ? 'وقت النهاية يجب أن يكون بعد وقت البداية.' : f.dl && f.dl > f.start ? 'آخر موعد للتسجيل يجب أن يكون قبل بداية الفعالية.' : String(f.desc).trim().length < 10 ? 'اكتب وصفاً أوضح (10 أحرف على الأقل).' : '';
   $('#eEv').textContent = err; if (err) return;
   let poster_url = evImg && !evImg.startsWith('data:') ? evImg : '';
-  if (evImgDirty && evImg.startsWith('data:')) { try { $('#eEv').textContent = 'جارٍ رفع الملصق…'; poster_url = await uploadPoster(evImg) } catch (e) { $('#eEv').textContent = 'تعذّر رفع الملصق. حاول مرة أخرى أو احفظ بدون صورة.'; return } }
+  if (evImgDirty && evImg.startsWith('data:')) { try { $('#eEv').textContent = 'جارٍ رفع الملصق…'; poster_url = await uploadPoster(evImg) } catch (e) { console.error('poster upload', e); $('#eEv').textContent = 'تعذّر رفع الملصق. حاول مرة أخرى أو احفظ بدون صورة.'; return } }
   const row = { type: f.type, title: f.title.trim(), description: f.desc.trim(), place: f.place.trim(), start_date: f.start, end_date: f.end || null, t1: f.t1, t2: f.t2, deadline: f.dl || null, duration: String(f.dur || '').trim(), days_note: String(f.note || '').trim(), seats: Math.max(1, +f.seats || 30), tags: String(f.tags || '').split(/[,،]/).map(s => s.trim()).filter(Boolean).slice(0, 4), poster_url };
   const { error } = f.id ? await sb.from('events').update(row).eq('id', f.id) : await sb.from('events').insert(row);
   if (error) { $('#eEv').textContent = errMsg(error); return }

@@ -116,7 +116,7 @@
       <div class="row"><label>النوع<select name="type"><option value="w">ورشة</option><option value="p">برنامج ممتد</option><option value="c">معسكر</option></select></label>
       <label>المكان<input name="place" required placeholder="مثال: صحار"></label></div>
       <div class="row"><label>تاريخ البداية<input type="date" name="start" required></label><label>تاريخ النهاية (للبرامج والمعسكرات)<input type="date" name="end"></label></div>
-      <div class="row"><label>من الساعة<input type="time" name="t1" value="17:00" required></label><label>إلى الساعة<input type="time" name="t2" value="20:00" required></label></div>
+      <div class="row"><label>يبدأ الساعة<select name="t1" required></select></label><label>ينتهي الساعة<select name="t2" required></select></label></div>
       <div class="row"><label>آخر موعد للتسجيل<input type="date" name="dl"></label><label>عدد المقاعد<input type="number" name="seats" min="5" max="500" value="30" required></label></div>
       <div class="row"><label>المدة كما تظهر للزائر<input name="dur" placeholder="مثال: 3 ساعات"></label><label>الأيام (اختياري)<input name="note" placeholder="مثال: الأحد والأربعاء"></label></div>
       <label>الوصف<textarea name="desc" rows="3" required></textarea></label>
