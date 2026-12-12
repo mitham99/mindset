@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_ENABLED } from './config.js';
 import { ICONS as IC } from './icons.js';
 
 let RECOVERY = /type=recovery/.test(location.hash);
+const LINK_ERR = /error_code=otp_expired|error_description=/.test(location.hash);
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -563,7 +564,7 @@ document.addEventListener('click', async ev => {
   else if ('out' in d) { await sb.auth.signOut(); closeDrawer(); toast('تم تسجيل الخروج', 'logout') }
   else if (t.id === 'evImgX') { evImg = ''; evImgDirty = true; pvImg() }
   else if (t.id === 'gBtn') { if (!GOOGLE_ENABLED) { $('#eG').textContent = 'الدخول بحساب Google غير مفعّل بعد. استخدم البريد وكلمة المرور.'; return } const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } }); if (error) $('#eG').textContent = 'تعذّر فتح الدخول بحساب Google.' }
-  else if (t.id === 'forgot') { const em = String($('#fIn').email.value || '').trim(); if (!EMAIL.test(em)) { $('#eIn').textContent = 'اكتب بريدك الإلكتروني أولاً، ثم اضغط «نسيت كلمة المرور؟».'; return } await busy(t, async () => { const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin }); $('#eIn').textContent = error ? 'تعذّر الإرسال الآن، حاول بعد دقائق.' : 'أرسلنا رابط تعيين كلمة المرور إلى بريدك.' }) }
+  else if (t.id === 'forgot') { const em = String($('#fIn').email.value || '').trim(); if (!EMAIL.test(em)) { $('#eIn').textContent = 'اكتب بريدك الإلكتروني أولاً، ثم اضغط «نسيت كلمة المرور؟».'; return } await busy(t, async () => { const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin }); $('#eIn').textContent = !error ? 'أرسلنا رابط تعيين كلمة المرور إلى بريدك. افتح أحدث رسالة فقط، مرة واحدة.' : /after (\d+) seconds/.test(error.message) ? `انتظر ${error.message.match(/after (\d+) seconds/)[1]} ثانية ثم اطلب الرابط مرة أخرى.` : /rate|limit/i.test(error.message) ? 'وصلنا الحد المسموح من الرسائل في الساعة. حاول بعد ساعة.' : 'تعذّر الإرسال الآن، حاول بعد دقائق.' }) }
   else if (t.id === 'copy') { const rs = db.regs.filter(r => r.ev === selEv && r.st !== 'cx'); const csv = '﻿الاسم,الهاتف,من أين,الحالة,الحضور\n' + rs.map(r => [r.name, r.phone || '', r.from || '', r.st === 'ok' ? 'مؤكد' : 'انتظار', r.att ? 'حضر' : ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'); navigator.clipboard?.writeText(csv).then(() => toast('نُسخت القائمة', 'check'), () => toast('تعذّر النسخ', 'info')) }
   else if (t.id === 'copyRep') { navigator.clipboard?.writeText(reportText()).then(() => toast('نُسخ التقرير', 'check'), () => toast('تعذّر النسخ', 'info')) }
   else if (t.closest('#tIn')) setTab('in'); else if (t.closest('#tUp')) setTab('up');
@@ -672,5 +673,6 @@ sb.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && me && me.id !== prev && booted) { await afterLogin(); return }
     if (event === 'INITIAL_SESSION' && me && me.role === 'visitor' && (!me.phone || !me.from)) { cur = ''; route(); await afterLogin(); booted = true; return }
     booted = true; cur = ''; route()
+    if (LINK_ERR && !me) { openAuth('in'); $('#eIn').textContent = 'الرابط منتهي أو استُخدم من قبل. اكتب بريدك واطلب رابطاً جديداً من «نسيت كلمة المرور؟».' }
   }, 0)
 });
