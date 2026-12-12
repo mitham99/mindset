@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مايند سيت · مبادرة شبابية لمهارات الذكاء الاصطناعي</title>
+<meta name="description" content="مبادرة شبابية تطوعية في شمال الباطنة: ورش وبرامج ومعسكرات مجانية لتعلّم أدوات الذكاء الاصطناعي والاستعداد لسوق العمل.">
+<meta name="theme-color" content="#15132B">
+<meta property="og:title" content="مايند سيت">
+<meta property="og:description" content="ورش وبرامج ومعسكرات مجانية لتعلّم أدوات الذكاء الاصطناعي والاستعداد لسوق العمل.">
+<meta property="og:locale" content="ar_OM">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/thmanyahsans-Black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/styles.css">
+<script src="/assets/vendor/supabase.js"></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<a href="#main" class="skip" style="position:absolute;inset-inline-start:-999px">تخطَّ إلى المحتوى</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#home" aria-label="مايند سيت، الرئيسية">مايـــند سيـــت<i aria-hidden="true"></i></a>
+    <nav class="nav" id="topnav" aria-label="القائمة"></nav>
+    <div class="acts" id="topacts"></div>
+  </div>
+</header>
+<div id="shell"></div>
+<div class="bbar" id="bbar"><nav id="bnav" aria-label="التنقل السفلي"></nav></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="drw" id="drw" aria-hidden="true"><aside class="dpan" id="dpan" role="dialog" aria-modal="true" aria-label="القائمة"></aside></div>
+
+<div class="dlg" id="auth" role="dialog" aria-modal="true" aria-labelledby="authT">
+  <div class="sheet">
+    <div class="dh"><h3 id="authT">تسجيل الدخول</h3><button class="x" data-x aria-label="إغلاق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="mute" id="authWhy" style="font-size:15px;margin-top:6px"></p>
+    <div id="gWrap"><button type="button" class="btn gbtn" id="gBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>المتابعة بحساب Google</button><p class="err" id="eG" style="margin-top:8px"></p><div class="or">أو بالبريد الإلكتروني</div></div>
+    <div class="tabs" role="tablist" id="authTabs">
+      <button role="tab" id="tIn" aria-selected="true">لدي حساب</button>
+      <button role="tab" id="tUp" aria-selected="false">حساب جديد</button>
+    </div>
+    <form class="f" id="fIn" novalidate>
+      <label>البريد الإلكتروني<input type="email" name="email" autocomplete="email" dir="ltr" required></label>
+      <label class="pw">كلمة المرور<input type="password" name="pass" autocomplete="current-password" dir="ltr"><button type="button" class="eye" data-eye aria-label="إظهار كلمة المرور" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle class="a" cx="12" cy="12" r="3"/></svg></button></label>
+      <p class="err" id="eIn"></p>
+      <button class="btn b-vio" type="submit">دخول</button>
+      <button type="button" class="lnk" id="forgot" style="justify-self:center;font-size:14px;color:var(--vio)">نسيت كلمة المرور؟</button>
+    </form>
+    <form class="f" id="fNew" novalidate hidden>
+      <p class="note2">اكتب كلمة مرور جديدة لحسابك.</p>
+      <label class="pw">كلمة المرور الجديدة (8 أحرف على الأقل)<input type="password" name="pass" autocomplete="new-password" dir="ltr"><button type="button" class="eye" data-eye aria-label="إظهار كلمة المرور" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle class="a" cx="12" cy="12" r="3"/></svg></button></label>
+      <p class="err" id="eNew"></p>
+      <button class="btn b-vio" type="submit">حفظ كلمة المرور</button>
+    </form>
+    <form class="f" id="fSet" novalidate hidden>
+      <p class="note2" id="setWhy"></p>
+      <input type="hidden" name="email">
+      <label>اسمك<input name="name" autocomplete="name" required></label>
+      <label class="pw">كلمة المرور الجديدة (8 أحرف على الأقل)<input type="password" name="pass" autocomplete="new-password" dir="ltr"><button type="button" class="eye" data-eye aria-label="إظهار كلمة المرور" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle class="a" cx="12" cy="12" r="3"/></svg></button></label>
+      <label class="pw">أعد كتابة كلمة المرور<input type="password" name="pass2" autocomplete="new-password" dir="ltr"><button type="button" class="eye" data-eye aria-label="إظهار كلمة المرور" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle class="a" cx="12" cy="12" r="3"/></svg></button></label>
+      <p class="err" id="eSet"></p>
+      <button class="btn b-vio" type="submit">حفظ كلمة المرور والدخول</button>
+    </form>
+    <form class="f" id="fDone" novalidate hidden>
+      <p class="note2" id="doneWhy"></p>
+      <input type="hidden" name="email">
+      <div class="row">
+        <label>رقم الهاتف<input type="tel" name="phone" inputmode="tel" dir="ltr" placeholder="9xxxxxxx" autocomplete="tel"></label>
+        <label>من أين أنت؟<input name="from" placeholder="مثال: صحار"></label>
+      </div>
+      <p class="err" id="eDone"></p>
+      <button class="btn b-lime" type="submit">إكمال التسجيل</button>
+    </form>
+    <form class="f" id="fUp" novalidate hidden>
+      <label>الاسم الكامل<input name="name" autocomplete="name" required></label>
+      <label>البريد الإلكتروني<input type="email" name="email" autocomplete="email" dir="ltr" required></label>
+      <label class="pw">كلمة المرور (8 أحرف على الأقل)<input type="password" name="pass" autocomplete="new-password" dir="ltr"><button type="button" class="eye" data-eye aria-label="إظهار كلمة المرور" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle class="a" cx="12" cy="12" r="3"/></svg></button></label>
+      <div class="row">
+        <label>رقم الهاتف<input type="tel" name="phone" inputmode="tel" dir="ltr" placeholder="9xxxxxxx" autocomplete="tel"></label>
+        <label>من أين أنت؟<input name="from" placeholder="مثال: صحار"></label>
+      </div>
+      <label class="consent" style="display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400"><input type="checkbox" name="consent" style="width:20px;height:20px;min-height:0;margin-top:3px;accent-color:var(--vio)"><span>أوافق على حفظ اسمي وبريدي ورقم هاتفي لتنظيم الفعاليات والتواصل معي بشأنها. <a href="#privacy" data-x>سياسة الخصوصية</a></span></label>
+      <p class="err" id="eUp"></p>
+      <button class="btn b-lime" type="submit">إنشاء الحساب</button>
+    </form>
+  </div>
+</div>
+
+<div class="dlg" id="info" role="dialog" aria-modal="true" aria-labelledby="infoT"><div class="sheet wide" id="infoBody"></div></div>
+
+<div class="dlg" id="wkd" role="dialog" aria-modal="true" aria-labelledby="wkT">
+  <div class="sheet">
+    <div class="dh"><h3 id="wkT">اعرض عملك</h3><button class="x" data-x aria-label="إغلاق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="mute" style="font-size:15px;margin-top:6px">شارك ما أنجزته في فعالية حضرتها. يراجعه فريق المبادرة قبل نشره.</p>
+    <form class="f" id="fWk" novalidate style="margin-top:18px">
+      <label>الفعالية التي حضرتها<select name="ev" id="wkEv"></select></label>
+      <label>عنوان العمل<input name="title" maxlength="60" required placeholder="مثال: سيرة ذاتية لوظيفة منسق لوجستي"></label>
+      <label>نوع العمل<select name="kind"><option value="cv">سيرة ذاتية</option><option value="writing">نص أو إيميل مهني</option><option value="data">تحليل بيانات</option><option value="presentation">عرض تقديمي</option><option value="idea">فكرة أو حل</option></select></label>
+      <label>وصف قصير<textarea name="desc" rows="3" maxlength="300" required placeholder="ما المشكلة، وكيف استخدمت الأداة، وما النتيجة؟"></textarea></label>
+      <label>رابط العمل (اختياري)<input name="link" type="url" dir="ltr" placeholder="https://"></label>
+      <p class="err" id="eWk"></p>
+      <button class="btn b-vio" type="submit">إرسال للمراجعة</button>
+    </form>
+  </div>
+</div>
+
+<div class="dlg" id="evd" role="dialog" aria-modal="true" aria-labelledby="evT">
+  <div class="sheet wide">
+    <div class="dh"><h3 id="evT">فعالية جديدة</h3><button class="x" data-x aria-label="إغلاق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <form class="f" id="fEv" novalidate style="margin-top:18px">
+      <input type="hidden" name="id">
+      <div class="imgbox"><div class="pv" id="evPv"></div><div class="acts2"><span class="btn b-line b-sm filebtn">رفع ملصق الفعالية<input type="file" id="evImg" accept="image/*" aria-label="رفع ملصق الفعالية"></span><button type="button" class="btn b-line b-sm" id="evImgX">إزالة</button></div>
+        <small>استخدم نفس ملصق النشر في السوشال ميديا، بمقاس 1080×1350. بدون صورة يظهر ملصق تلقائي بألوان نوع الفعالية.</small></div>
+      <label>العنوان<input name="title" required></label>
+      <div class="row"><label>النوع<select name="type"><option value="w">ورشة</option><option value="p">برنامج ممتد</option><option value="c">معسكر</option></select></label>
+      <label>المكان<input name="place" required placeholder="مثال: صحار"></label></div>
+      <div class="row"><label>تاريخ البداية<input type="date" name="start" required></label><label>تاريخ النهاية (للبرامج والمعسكرات)<input type="date" name="end"></label></div>
+      <div class="row"><label>من الساعة<input type="time" name="t1" value="17:00" required></label><label>إلى الساعة<input type="time" name="t2" value="20:00" required></label></div>
+      <div class="row"><label>آخر موعد للتسجيل<input type="date" name="dl"></label><label>عدد المقاعد<input type="number" name="seats" min="5" max="500" value="30" required></label></div>
+      <div class="row"><label>المدة كما تظهر للزائر<input name="dur" placeholder="مثال: 3 ساعات"></label><label>الأيام (اختياري)<input name="note" placeholder="مثال: الأحد والأربعاء"></label></div>
+      <label>الوصف<textarea name="desc" rows="3" required></textarea></label>
+      <label>وسوم تظهر على الإعلان (افصل بينها بفاصلة)<input name="tags" placeholder="مثال: مجانية، شهادة حضور، بدون برمجة"></label>
+      <p class="err" id="eEv"></p>
+      <button class="btn b-vio" type="submit" id="evSubmit">حفظ</button>
+    </form>
+  </div>
+</div>
+<noscript><p style="padding:24px">يحتاج الموقع إلى تفعيل JavaScript.</p></noscript>
+</body>
+</html>
