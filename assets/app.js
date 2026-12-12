@@ -2,6 +2,7 @@
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_ENABLED } from './config.js';
 import { ICONS as IC } from './icons.js';
 
+let RECOVERY = /type=recovery/.test(location.hash);
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -623,7 +624,7 @@ sub('#fDone', async (form, f) => {
 sub('#fNew', async (form, f) => {
   if (String(f.pass).length < 8) { $('#eNew').textContent = 'كلمة المرور 8 أحرف على الأقل.'; return }
   const { error } = await sb.auth.updateUser({ password: f.pass }); if (error) { $('#eNew').textContent = 'تعذّر الحفظ، اطلب رابطاً جديداً.'; return }
-  $('#auth').classList.remove('on'); toast('حُفظت كلمة المرور الجديدة', 'lock')
+  RECOVERY = false; $('#auth').classList.remove('on'); toast('حُفظت كلمة المرور الجديدة', 'lock'); cur = ''; if (me && me.role !== 'visitor') go(START[me.role]); else route()
 });
 sub('#fWk', async (form, f) => {
   const link = String(f.link || '').trim();
@@ -661,12 +662,13 @@ $('#shell').innerHTML = '<main id="main"><div class="wrap page"><p class="mute">
 let booted = false;
 sb.auth.onAuthStateChange((event, session) => {
   setTimeout(async () => {
-    if (event === 'PASSWORD_RECOVERY') { openAuth('new'); return }
+    if (event === 'PASSWORD_RECOVERY') RECOVERY = true;
     if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
     const prev = me?.id;
     await loadMe(session?.user || null);
     await reload();
     if (/access_token|type=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#home');
+    if (RECOVERY && me) { booted = true; cur = ''; route(); openAuth('new'); return }
     if (event === 'SIGNED_IN' && me && me.id !== prev && booted) { await afterLogin(); return }
     if (event === 'INITIAL_SESSION' && me && me.role === 'visitor' && (!me.phone || !me.from)) { cur = ''; route(); await afterLogin(); booted = true; return }
     booted = true; cur = ''; route()
