@@ -160,7 +160,7 @@ function hiStrip() {
 }
 const shead = (k, extra = '') => `<div class="shead"><div><h2>${esc(sec(k).title)}</h2>${sec(k).sub ? `<p class="mute">${esc(sec(k).sub)}</p>` : ''}</div>${extra}</div>`;
 function vLanding() {
-  const an = annList(), w = shown(), ls = lessons(), fq = faqs(); let o = hiStrip();
+  const an = annList(), w = shown(), ls = lessons(); let o = hiStrip();
   if (on('announce')) o += `<section class="ann" id="announce" aria-label="${esc(sec('announce').title)}"><div class="wrap">
   ${an.length ? `<div class="car" id="car" aria-roledescription="شريط إعلانات"><div class="slides" id="slides" aria-live="off">${an.map((e, i) => slideHTML(e, i, an.length)).join('')}</div></div>
   ${an.length > 1 ? `<div class="cctl"><div class="dots" role="group" aria-label="اختر إعلاناً">${an.map((e, i) => `<button data-slide="${i}" aria-label="الإعلان ${i + 1}: ${esc(e.title)}"></button>`).join('')}</div>
@@ -178,18 +178,16 @@ function vLanding() {
  ${w.length >= 4 ? `<div class="mq" aria-label="${esc(sec('showcase').title)}"><div class="mq-in">${w.map(x => wkCard(x)).join('')}${w.map(x => wkCard(x).replace('<button class="wk"', '<button class="wk" tabindex="-1" aria-hidden="true"')).join('')}</div></div>` : `<div class="wrap"><div class="grid">${w.map(x => wkCard(x)).join('')}</div></div>`}</section>`;
   if (on('free') && ls.length) o += `<section class="band" id="free"><div class="wrap">
   ${shead('free', `<a class="btn b-line" href="#lessons">كل الدروس</a>`)}
-  <div class="lgrid">${ls.slice(0, 3).map(lsCard).join('')}</div>${me ? '' : '<p class="note">الدروس تُفتح بعد تسجيل الدخول.</p>'}
- </div></section>`;
-  if (on('faq') && fq.length) o += `<section class="band" id="faq" style="background:var(--card);border-top:1px solid var(--line)"><div class="wrap faq">
-  <h2 style="margin-bottom:12px">${esc(sec('faq').title)}</h2>${sec('faq').sub ? `<p class="mute">${esc(sec('faq').sub)}</p>` : ''}
-  ${fq.map(f => `<details class="qa"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}
+  <div class="lgrid">${ls.slice(0, 6).map(lsCard).join('')}</div>${me ? '' : '<p class="note">الدروس تُفتح بعد تسجيل الدخول.</p>'}
  </div></section>`;
   return o + footer()
 }
 const footer = () => `<footer class="dk foot"><div class="wrap">
  <div><span class="logo" style="font-size:24px">مايـــند سيـــت<i></i></span><p class="mute" style="font-size:14px;margin-top:6px">${esc(db.site.foot.l1)}</p></div>
- <div class="mute" style="font-size:14px"><p>${esc(db.site.foot.l2)}</p><p><a href="#privacy">سياسة الخصوصية</a></p></div>
+ <div class="mute" style="font-size:14px"><p>${esc(db.site.foot.l2)}</p><p>${on('faq') ? `<a href="#faq">${esc(sec('faq').title)}</a> · ` : ''}<a href="#privacy">سياسة الخصوصية</a></p></div>
  ${me ? '' : '<button class="btn b-line b-sm" data-open="in">دخول فريق المبادرة</button>'}</div></footer>`;
+const vFaq = () => { const fq = faqs(); return `<div class="wrap page faq" style="max-width:760px"><div class="ph"><div><h1>${esc(sec('faq').title)}</h1>${sec('faq').sub ? `<p class="mute">${esc(sec('faq').sub)}</p>` : ''}</div></div>
+ ${fq.length ? fq.map(f => `<details class="qa"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('') : '<p class="mute">لا توجد أسئلة بعد.</p>'}</div>${footer()}` };
 const vPrivacy = () => `<div class="wrap page" style="max-width:760px"><div class="ph"><div><h1>سياسة الخصوصية</h1></div></div><div style="display:grid;gap:14px">
  <p><b>ما نجمعه:</b> الاسم، والبريد الإلكتروني، ورقم الهاتف، ومن أين أنت، وحجوزاتك وحضورك، والأعمال التي ترسلها.</p>
  <p><b>لماذا:</b> لتنظيم الفعاليات، وتأكيد مقعدك، والتواصل معك بشأن الفعاليات التي سجّلت فيها، وإعداد تقارير المبادرة دون أسماء.</p>
@@ -280,7 +278,7 @@ function drawerHTML() {
   const n = db.works.filter(w => w.uid === me.id).length, up = db.regs.filter(x => x.uid === me.id && x.st !== 'cx' && (evById(x.ev)?.start || '') >= TODAY).length;
   return `<div class="dtop"><div class="dwho">${av(me.name)}<div><b>${esc(me.name)}</b><small>${me.from ? `من ${esc(me.from)}` : 'حساب زائر'}</small></div></div><button class="x" data-x aria-label="إغلاق القائمة">${ic('close', 20)}</button></div>
   <div><h2 style="font-size:20px;margin-bottom:10px">أجندتي</h2><div id="agenda">${agendaHTML()}</div></div>
-  <nav class="dlinks">${L('home', 'الرئيسية', 'home')}${L('events', 'الفعاليات', 'date')}${L('mine', 'فعالياتي', 'ticket', up ? `<small>${up}</small>` : '')}${on('showcase') ? L('works', esc(sec('showcase').title), 'showcase', n ? `<small>${n}</small>` : '') : ''}${on('free') ? L('lessons', esc(sec('free').title), 'video') : ''}${L('profile', 'حسابي', 'user')}<button data-out>${ic('logout', 22)}تسجيل الخروج</button></nav>`
+  <nav class="dlinks">${L('home', 'الرئيسية', 'home')}${L('events', 'الفعاليات', 'date')}${L('mine', 'فعالياتي', 'ticket', up ? `<small>${up}</small>` : '')}${on('showcase') ? L('works', esc(sec('showcase').title), 'showcase', n ? `<small>${n}</small>` : '') : ''}${on('free') ? L('lessons', esc(sec('free').title), 'video') : ''}${on('faq') ? L('faq', esc(sec('faq').title), 'faq') : ''}${L('profile', 'حسابي', 'user')}<button data-out>${ic('logout', 22)}تسجيل الخروج</button></nav>`
 }
 let lastFocus = null;
 function openDrawer() { lastFocus = document.activeElement; agSel = null; agY = now.getFullYear(); agM = now.getMonth() + 1; $('#dpan').innerHTML = drawerHTML(); $('#drw').classList.add('on'); $('#drw').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dpan .x').focus(), 30) }
@@ -455,9 +453,9 @@ const topnav = r => r === 'guest' ? [['home', 'الرئيسية'], ...['journey'
   : [['home', 'الرئيسية'], ['events', 'الفعاليات'], ['mine', 'فعالياتي'], ...(on('showcase') ? [['works', sec('showcase').title]] : []), ...(on('free') ? [['lessons', 'الدروس']] : [])];
 const START = { guest: 'home', visitor: 'home', admin: 'aevents', manager: 'dash' };
 const vMore = () => `<div class="ahead"><div><h2>المزيد</h2></div></div><div class="panel">${MENUS.manager.map(([h, l, i]) => `<a class="crow nop" href="#${h}" style="text-decoration:none;color:inherit"><span style="display:flex;gap:12px;align-items:center">${ic(i, 22)}<b>${l}</b></span><span class="acts3">${ic('arrow', 18)}</span></a>`).join('')}<a class="crow nop" href="#home" style="text-decoration:none;color:inherit"><span style="display:flex;gap:12px;align-items:center">${ic('home', 22)}<b>عرض الموقع</b></span></a></div>`;
-const PUBV = { home: vLanding, events: vEvents, works: vWorks, lessons: vLessons, privacy: vPrivacy };
+const PUBV = { home: vLanding, events: vEvents, works: vWorks, lessons: vLessons, faq: vFaq, privacy: vPrivacy };
 const VIEWS = { visitor: { ...PUBV, mine: vMine, profile: vProfile }, admin: { aevents: vAEvents, regs: () => vRegs(false), attend: () => vRegs(true), wreview: vWReview, profile: vProfile }, manager: { dash: vDash, aevents: vAEvents, regs: () => vRegs(false), attend: () => vRegs(true), approvals: vApprovals, wreview: vWReview, content: vContent, team: vTeam, profile: vProfile, more: vMore } };
-const ANCH = ['journey', 'showcase', 'free', 'faq'];
+const ANCH = ['journey', 'showcase', 'free'];
 let pending = null, cur = '';
 function chrome(view, staffSite) {
   const r = role(), rr = staffSite ? 'guestlike' : r, bview = ANCH.includes(view) ? 'home' : view;
@@ -479,7 +477,7 @@ function route() {
   const page = ANCH.includes(h) ? 'home' : h;
   if (r === 'guest' || r === 'visitor' || (staff && PUBV[page] && !VIEWS[r][page])) {
     const views = r === 'visitor' ? VIEWS.visitor : PUBV;
-    const off = (page === 'works' && !on('showcase')) || (page === 'lessons' && !on('free'));
+    const off = (page === 'works' && !on('showcase')) || (page === 'lessons' && !on('free')) || (page === 'faq' && !on('faq'));
     if (!views[page] || off) { if (r === 'guest' && (page === 'mine' || page === 'profile')) { pending = { t: 'go', id: page }; openAuth('in', 'سجّل دخولك لعرض هذه الصفحة.') } return go('home') }
     if (!(page === 'home' && cur === 'home' && $('#main'))) { $('#shell').innerHTML = `<main id="main">${views[page]()}</main>`; labelTables(); if (page === 'home') wireCar() } else startCar();
     cur = page; chrome(h, staff);

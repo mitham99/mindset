@@ -420,3 +420,34 @@ h1,h2,.slide h2,.ph h1,.ahead h2,.logo,.day b,.kpi b,.adate b,.ticket .tdate b,.
 h3,.btn,.akind,.tabs button,.seg3 button,.dh h3{font-weight:700}
 .chip,.nav a,.fb,.bbar a,.dlinks a,.meta,.ameta,.f label,.tag,.atags span{font-weight:500}
 body,p,.ad,.d,.exp{font-weight:400}
+
+/* الهاتف: بطاقات أصغر، والدروس شريط أفقي */
+@media (max-width:639px){
+ .track{gap:12px;padding-bottom:14px}
+ .track>*{flex:0 0 min(260px,74vw)}
+ .ev{padding:.85rem;gap:.45rem;border-radius:18px}
+ .ev .day b{font-size:1.6rem}
+ .ev .day span{font-size:12px;margin-top:3px}
+ .ev .tico svg{width:20px!important;height:20px!important}
+ .ev h3{font-size:1rem;line-height:1.35}
+ .ev .d{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .ev .meta{font-size:13px;gap:4px 10px}
+ .ev .meta .ico{width:15px;height:15px}
+ .ev .chip,.ev .tag{font-size:11px;padding:2px 8px}
+ .ev .meter small{font-size:11px}
+ .ev .evf .btn{min-height:40px;font-size:14px;padding-block:6px}
+ #free .lgrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:2px 2px 12px;scrollbar-width:none}
+ #free .lgrid::-webkit-scrollbar{display:none}
+ #free .lgrid>.ls{flex:0 0 min(200px,58vw);scroll-snap-align:start}
+ .page .lgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .ls{border-radius:16px}
+ .lthumb .tp{width:40px;height:40px}
+ .lthumb .tp svg{width:18px;height:18px}
+ .lthumb .tl,.lthumb .lk{font-size:10px;padding:2px 7px}
+ .lthumb .lk .ico{width:12px;height:12px}
+ .lthumb .tic{display:none}
+ .lb{padding:10px 11px 12px;gap:3px}
+ .lb h3{font-size:13.5px;line-height:1.4}
+ .lb span{font-size:11px}
+ .qa summary{font-size:15px}
+}
