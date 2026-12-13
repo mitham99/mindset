@@ -451,3 +451,7 @@ body,p,.ad,.d,.exp{font-weight:400}
  .lb span{font-size:11px}
  .qa summary{font-size:15px}
 }
+
+/* الشعار المعتمد ديسمبر 2026 */
+.logo img{display:block;height:56px;width:auto}.flogo{display:block;height:106px;width:auto}.dlogo{display:block;height:42px;width:auto}
+@media (max-width:639px){.logo img{height:40px}}

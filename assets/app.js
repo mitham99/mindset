@@ -183,7 +183,7 @@ function vLanding() {
   return o + footer()
 }
 const footer = () => `<footer class="dk foot"><div class="wrap">
- <div><span class="logo" style="font-size:24px">مايـــند سيـــت<i></i></span><p class="mute" style="font-size:14px;margin-top:6px">${esc(db.site.foot.l1)}</p></div>
+ <div><img class="flogo" src="/assets/logo-dark-slogan.svg" alt="مايند سيت · وعي، تجربة، تمكين" width="150" height="106"><p class="mute" style="font-size:14px;margin-top:6px">${esc(db.site.foot.l1)}</p></div>
  <div class="mute" style="font-size:14px"><p>${esc(db.site.foot.l2)}</p><p>${on('faq') ? `<a href="#faq">${esc(sec('faq').title)}</a> · ` : ''}<a href="#privacy">سياسة الخصوصية</a></p></div>
  ${me ? '' : '<button class="btn b-line b-sm" data-open="in">دخول فريق المبادرة</button>'}</div></footer>`;
 const vFaq = () => { const fq = faqs(); return `<div class="wrap page faq" style="max-width:760px"><div class="ph"><div><h1>${esc(sec('faq').title)}</h1>${sec('faq').sub ? `<p class="mute">${esc(sec('faq').sub)}</p>` : ''}</div></div>
@@ -272,7 +272,7 @@ function agendaHTML() {
 }
 function drawerHTML() {
   const r = role(); const L = (h, t, i, extra = '') => `<a href="#${h}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i, 22)}${t}${extra}</a>`;
-  if (r === 'guest') return `<div class="dtop"><span class="logo" style="font-size:22px">مايـــند سيـــت<i></i></span><button class="x" data-x aria-label="إغلاق القائمة">${ic('close', 20)}</button></div>
+  if (r === 'guest') return `<div class="dtop"><img class="dlogo" src="/assets/logo-light.svg" alt="مايند سيت" width="72" height="42"><button class="x" data-x aria-label="إغلاق القائمة">${ic('close', 20)}</button></div>
   <nav class="dlinks">${L('home', 'الرئيسية', 'home')}${L('events', 'الفعاليات', 'date')}${on('showcase') ? L('works', esc(sec('showcase').title), 'showcase') : ''}${on('free') ? L('lessons', esc(sec('free').title), 'video') : ''}${on('faq') ? L('faq', esc(sec('faq').title), 'faq') : ''}</nav>
   <div class="agb" style="display:grid;gap:10px">${ic('agenda', 28)}<b>أجندتك الشهرية</b><p class="mute" style="font-size:14px">سجّل دخولك لترى مواعيدك والفعاليات القادمة في تقويم شهري.</p><button class="btn b-lime" data-open="in">${ic('login', 20)}تسجيل الدخول</button></div>`;
   const n = db.works.filter(w => w.uid === me.id).length, up = db.regs.filter(x => x.uid === me.id && x.st !== 'cx' && (evById(x.ev)?.start || '') >= TODAY).length;
