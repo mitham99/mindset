@@ -26,7 +26,7 @@ begin
 end $$;
 
 -- المشارك يمسح الرمز: يُسجَّل حضوره ببيانات حسابه
--- متاح يوم الفعالية من ساعة قبل بدايتها إلى ساعة بعد نهايتها (بتوقيت مسقط)
+-- متاح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها (بتوقيت مسقط)
 create or replace function public.check_in(p_event uuid, p_code text) returns text
 language plpgsql security definer set search_path = public as $$
 declare
@@ -39,7 +39,7 @@ begin
   select code into c from public.event_checkin where event_id = p_event;
   if c is null or c <> p_code then raise exception 'bad_code'; end if;
   if lt::date < e.start_date or lt::date > coalesce(e.end_date, e.start_date)
-     or lt::time < e.t1 - interval '60 minutes' or lt::time > e.t2 + interval '60 minutes' then
+     or lt::time < e.t2 - interval '45 minutes' or lt::time > e.t2 + interval '60 minutes' then
     raise exception 'checkin_closed';
   end if;
   select * into r from public.registrations where event_id = p_event and user_id = auth.uid() for update;

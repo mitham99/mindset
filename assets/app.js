@@ -15,7 +15,7 @@ const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? u : '';
 const safeImg = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')) || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/posters\//.test(String(u || '')) ? u : '';
 const SEC0 = { announce: { on: true, title: 'الإعلانات', sub: '' }, journey: { on: true, title: 'رحلة 2027', sub: '' }, showcase: { on: true, title: 'أعمال المشاركين', sub: '' }, free: { on: true, title: 'دروس مجانية سريعة', sub: '' }, faq: { on: true, title: 'أسئلة شائعة', sub: '' } };
 const SECN = { announce: 'شريط الإعلانات', journey: 'رحلة الفعاليات', showcase: 'أعمال المشاركين', free: 'الدروس المجانية', faq: 'الأسئلة الشائعة' };
-const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور متاح يوم الفعالية فقط، من ساعة قبل بدايتها إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية' };
+const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور يفتح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية' };
 const errMsg = e => { const m = String(e?.message || e || ''); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'حدث خطأ، حاول مرة أخرى' };
 
 /* ---------- البيانات ---------- */
@@ -208,7 +208,7 @@ function eventsList() {
 const vEvents = () => `<div class="wrap page"><div class="ph"><div><h1>الفعاليات</h1><p class="mute">كل الورش والبرامج والمعسكرات القادمة، مرتبة حسب التاريخ.</p></div></div>
  <div class="tools"><div class="srch">${ic('search', 20)}<input type="search" id="q" placeholder="ابحث باسم الفعالية أو المكان" value="${esc(q)}" aria-label="بحث"></div><div class="filters">${filterBtns()}</div></div>
  <div id="elist">${eventsList()}</div></div>${footer()}`;
-const isToday = e => e.start <= TODAY && (e.end || e.start) >= TODAY;
+const isToday = e => { if (!(e.start <= TODAY && (e.end || e.start) >= TODAY)) return false; const [h, m] = e.t2.split(':').map(Number), n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m - 45 };
 const myFb = id => me && db.fb.find(f => f.ev === id && f.uid === me.id);
 function ticket(r, e) {
   const x = pd(e.start), past = (e.end || e.start) < TODAY;
@@ -358,7 +358,7 @@ function vRegs(att) {
   if (!selEv || !ev.find(e => e.id === selEv)) selEv = (ev.filter(e => (e.end || e.start) >= TODAY).sort((a, b) => a.start.localeCompare(b.start))[0] || ev[0]).id;
   const rs = db.regs.filter(r => r.ev === selEv && r.st !== 'cx').sort((a, b) => a.t - b.t), e = evById(selEv);
   const fbs = db.fb.filter(f => f.ev === selEv), avg = fbs.length ? (fbs.reduce((a, f) => a + f.rating, 0) / fbs.length).toFixed(1) : '—';
-  return `<div class="ahead"><div><h2>${att ? 'الحضور' : 'التسجيلات'}</h2><p class="mute" style="margin-top:6px">${att ? 'اعرض رمز QR في القاعة، يمسحه المشارك من جواله فيُسجَّل حضوره ببيانات حسابه. ويمكنك التأشير يدوياً أيضاً.' : 'المسجلون في كل فعالية وبيانات التواصل معهم.'}</p></div>
+  return `<div class="ahead"><div><h2>${att ? 'الحضور' : 'التسجيلات'}</h2><p class="mute" style="margin-top:6px">${att ? 'اعرض رمز QR في آخر الفعالية، يمسحه المشارك من جواله فيُسجَّل حضوره ببيانات حسابه ثم يجيب عن الاستبيان. ويمكنك التأشير يدوياً أيضاً.' : 'المسجلون في كل فعالية وبيانات التواصل معهم.'}</p></div>
  <div class="tact" style="margin:0;align-items:flex-end"><label class="f" style="min-width:min(320px,100%)">الفعالية<select id="selEv">${ev.map(x => `<option value="${x.id}" ${x.id === selEv ? 'selected' : ''}>${esc(x.title)} · ${fmt(x.start)}</option>`).join('')}</select></label>${att ? `<button class="btn b-lime" data-qr="${selEv}">${ic('attendance', 20)}رمز الحضور QR</button>` : ''}</div></div>
  <div class="kpis" style="margin-bottom:20px"><div class="kpi"><span>${ic('ticket', 18)}مقاعد مؤكدة</span><b>${rs.filter(r => r.st === 'ok').length}</b></div><div class="kpi"><span>${ic('wait', 18)}في الانتظار</span><b>${rs.filter(r => r.st === 'wait').length}</b></div><div class="kpi"><span>${ic('attendance', 18)}حضروا</span><b>${rs.filter(r => r.att).length}</b></div><div class="kpi"><span>${ic('seats', 18)}مقاعد متبقية</span><b>${left(e)}</b></div>${att ? `<div class="kpi"><span>${ic('star', 18)}متوسط التقييم</span><b>${avg}${fbs.length ? ` <small style="font-size:16px;font-weight:500">من 5 · ${fbs.length} تقييم</small>` : ''}</b></div>` : ''}</div>
  ${rs.length ? `<div class="panel tbl"><div class="tscroll"><table class="stack"><thead><tr><th>الاسم</th><th>الهاتف</th><th>من أين</th><th>الحالة</th>${att ? '<th>الحضور</th>' : ''}</tr></thead><tbody>
@@ -546,7 +546,7 @@ const fbHTML = (id, after) => `<form id="fFb" class="f fbform" data-ev="${id}" n
  <p class="err" id="eFb" role="alert"></p><button class="btn b-vio" type="submit">إرسال التقييم</button><button class="btn b-line" type="button" data-x>لاحقاً</button></form>`;
 function fbForm(id) { openInfo(`${xBtn}${fbHTML(id, false)}`) }
 function fbPanel(fbs) {
-  if (!fbs.length) return `<div class="panel" style="margin-top:16px"><p class="mute">لا توجد تقييمات بعد. يظهر الاستبيان للمشارك مباشرة بعد تسجيل حضوره بالرمز.</p></div>`;
+  if (!fbs.length) return `<div class="panel" style="margin-top:16px"><p class="mute">لا توجد تقييمات بعد. يظهر الاستبيان للمشارك مباشرة بعد مسح رمز الحضور في آخر الفعالية.</p></div>`;
   const c = (k, v) => fbs.filter(f => f[k] === v).length, bar = (l, n) => `<div class="fbrow"><span>${l}</span><div class="bar"><i style="width:${pct(n, fbs.length)}%"></i></div><b>${n}</b></div>`;
   const nexts = fbs.filter(f => f.next).sort((a, b) => b.t - a.t);
   return `<div class="panel fbsum" style="margin-top:16px"><h3>نتائج الاستبيان</h3><div class="fbgrid"><div><p class="lbl">الاستفادة العملية</p>${bar('كثير', c('benefit', 'high'))}${bar('متوسط', c('benefit', 'mid'))}${bar('قليل', c('benefit', 'low'))}</div><div><p class="lbl">ينصح بها صديقه</p>${bar('أكيد', c('rec', 'yes'))}${bar('يمكن', c('rec', 'maybe'))}${bar('لا', c('rec', 'no'))}</div></div>
@@ -561,7 +561,7 @@ async function showQR(id, reset, btn) {
     openInfo(`${xBtn}<div class="qrsheet"><p class="lbl">رمز الحضور</p><h2 id="infoT">${esc(e.title)}</h2><p class="mute">${e.end ? when(e) : fmtY(e.start)} · ${hours(e)} · ${esc(e.place)}</p>
  <div class="qrbox">${q.createSvgTag({ cellSize: 8, margin: 2, scalable: true })}</div>
  <ol class="qrsteps"><li>افتح كاميرا جوالك ووجّهها إلى الرمز</li><li>اضغط الرابط وادخل بحسابك في منصة مايند سيت</li><li>يُسجَّل حضورك تلقائياً، ثم أجب عن استبيان قصير</li></ol>
- <p class="mute qrnote">يعمل الرمز يوم الفعالية فقط، من ساعة قبل بدايتها إلى ساعة بعد نهايتها.</p>
+ <p class="mute qrnote">اعرضه في آخر الفعالية: يعمل من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.</p>
  <div class="tact qract"><button class="btn b-vio" data-qrprint>${ic('download', 18)}طباعة / حفظ PDF</button><button class="btn b-line" data-qrcopy="${esc(url)}">${ic('link', 18)}نسخ الرابط</button><button class="btn b-line" data-qrnew="${id}">تجديد الرمز</button></div></div>`);
     if (reset) toast('جُدِّد الرمز، والقديم لم يعد يعمل', 'lock')
   })
