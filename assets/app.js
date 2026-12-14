@@ -187,10 +187,9 @@ function vLanding() {
  </div></section>`;
   return o + footer()
 }
-const footer = () => `<footer class="dk foot"><div class="wrap">
- <div><img class="flogo" src="/assets/logo-dark-slogan.svg" alt="مايند سيت · وعي، تجربة، تمكين" width="150" height="106"><p class="mute" style="font-size:14px;margin-top:6px">${esc(db.site.foot.l1)}</p></div>
- <div class="mute" style="font-size:14px"><p>${esc(db.site.foot.l2)}</p><p>${on('faq') ? `<a href="#faq">${esc(sec('faq').title)}</a> · ` : ''}<a href="#privacy">سياسة الخصوصية</a></p></div>
- ${me ? '' : '<button class="btn b-line b-sm" data-open="in">دخول فريق المبادرة</button>'}</div></footer>`;
+const footer = () => `<footer class="dk foot"><div class="wrap fgrid">
+ <div class="fbrand"><img class="flogo" src="/assets/logo-dark.svg" alt="مايند سيت" width="92" height="50"><p class="mute">${esc(db.site.foot.l1)}</p></div>
+ <div class="fmeta mute"><p>${esc(db.site.foot.l2)}</p><p>${on('faq') ? `<a href="#faq">${esc(sec('faq').title)}</a> · ` : ''}<a href="#privacy">سياسة الخصوصية</a></p>${me ? '' : '<button class="btn b-line b-sm" data-open="in">دخول فريق المبادرة</button>'}</div></div></footer>`;
 const vFaq = () => { const fq = faqs(); return `<div class="wrap page faq" style="max-width:760px"><div class="ph"><div><h1>${esc(sec('faq').title)}</h1>${sec('faq').sub ? `<p class="mute">${esc(sec('faq').sub)}</p>` : ''}</div></div>
  ${fq.length ? fq.map(f => `<details class="qa"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('') : '<p class="mute">لا توجد أسئلة بعد.</p>'}</div>${footer()}` };
 const vPrivacy = () => `<div class="wrap page" style="max-width:760px"><div class="ph"><div><h1>سياسة الخصوصية</h1></div></div><div style="display:grid;gap:14px">

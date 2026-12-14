@@ -499,21 +499,14 @@ body.certprint .cert{transform:scale(.79373)!important}}
 .player:has(iframe){padding:0;overflow:hidden;background:#000}.player iframe{width:100%;height:100%;border:0;display:block}
 .lthumb .yth{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lthumb:has(.yth)::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(10,8,25,.55))}
 .lthumb>span{z-index:1}#lsDone:disabled{opacity:1;background:var(--soft);color:var(--mute);cursor:not-allowed;box-shadow:inset 0 0 0 1.5px var(--line)}
-/* الشريط السفلي على الجوال: داكن بهوية المبادرة ومتصل بأسفل الشاشة */
-@media(max-width:860px){
- html{background:#15132B}
- .bbar{background:#15132B;border-top:1px solid rgba(255,255,255,.08);backdrop-filter:none;padding:6px 8px max(8px,env(safe-area-inset-bottom))}
- .bbar a{color:#A9A4CC;min-height:52px;font-size:11.5px;gap:3px;border-radius:14px}
- .bbar a .ico{width:22px;height:22px}
- .bbar a[aria-current=page]{color:#D4F24A;background:rgba(212,242,74,.1)}
- body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-}
-@media(max-width:860px){
- body:has(.foot){padding-bottom:0}
- .foot{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-}
 #lsDone{white-space:nowrap}
 .b-danger{color:#C0362C!important;box-shadow:inset 0 0 0 1.5px #F0C4BF!important}.b-danger:hover{background:#FDF0EE!important}
 .thumb.hasimg{padding:0;overflow:hidden;background:#15132B}.thumb.hasimg img{width:100%;height:100%;object-fit:cover;display:block}
 #wkd .imgbox{margin-bottom:4px}
 .fl{display:grid;gap:8px}
+
+/* الفوتر: الشعار ووصف المبادرة يميناً، والجهة المشرفة والروابط يساراً */
+.foot .wrap.fgrid{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:space-between;align-items:flex-end;gap:20px;padding-block:28px}
+.fbrand{display:grid;gap:8px;justify-items:start;min-width:0}.fbrand .flogo{height:54px}.fbrand p{margin:0;font-size:13px;line-height:1.6}
+.fmeta{display:grid;gap:6px;justify-items:end;text-align:left;font-size:13px;line-height:1.6;min-width:0}.fmeta p{margin:0}
+@media(max-width:600px){.fbrand .flogo{height:44px}.fbrand,.fmeta{max-width:50%}.foot .wrap.fgrid{padding-block:22px}}
