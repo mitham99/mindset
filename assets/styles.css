@@ -513,3 +513,7 @@ body.certprint .cert{transform:scale(.79373)!important}}
  .foot{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 }
 #lsDone{white-space:nowrap}
+.b-danger{color:#C0362C!important;box-shadow:inset 0 0 0 1.5px #F0C4BF!important}.b-danger:hover{background:#FDF0EE!important}
+.thumb.hasimg{padding:0;overflow:hidden;background:#15132B}.thumb.hasimg img{width:100%;height:100%;object-fit:cover;display:block}
+#wkd .imgbox{margin-bottom:4px}
+.fl{display:grid;gap:8px}

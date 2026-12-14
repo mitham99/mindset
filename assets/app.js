@@ -12,7 +12,7 @@ const TYPES = { w: 'ورشة', p: 'برنامج ممتد', c: 'معسكر' }, TI
 const KINDS = { cv: 'سيرة ذاتية', writing: 'نص مهني', data: 'تحليل بيانات', presentation: 'عرض تقديمي', idea: 'فكرة أو حل', interview: 'تحضير مقابلة' };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? u : '';
-const safeImg = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')) || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/posters\//.test(String(u || '')) ? u : '';
+const safeImg = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')) || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/(posters|works)\//.test(String(u || '')) ? u : '';
 const SEC0 = { announce: { on: true, title: 'الإعلانات', sub: '' }, journey: { on: true, title: 'رحلة 2027', sub: '' }, showcase: { on: true, title: 'أعمال المشاركين', sub: '' }, free: { on: true, title: 'دروس مجانية سريعة', sub: '' }, faq: { on: true, title: 'أسئلة شائعة', sub: '' } };
 const SECN = { announce: 'شريط الإعلانات', journey: 'رحلة الفعاليات', showcase: 'أعمال المشاركين', free: 'الدروس المجانية', faq: 'الأسئلة الشائعة' };
 const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور يفتح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية', bad_name: 'اكتب اسمك الكامل كما تريده في الشهادة (3 أحرف على الأقل).' };
@@ -58,7 +58,7 @@ async function reload() {
   if (me) db.profiles[me.id] = db.profiles[me.id] || { name: me.name, phone: me.phone, from_place: me.from, email: me.email };
   db.regs = (rg.data || []).map(r => { const p = db.profiles[r.user_id] || {}; return { id: r.id, uid: r.user_id, ev: r.event_id, st: r.status, att: r.attended, t: Date.parse(r.created_at), name: p.name || '—', phone: p.phone || '', from: p.from_place || '' } });
   const likes = lk.data || [];
-  db.works = (wk.data || []).map(w => ({ id: w.id, uid: w.user_id, name: w.author_name, ev: w.event_id, kind: w.kind, title: w.title, desc: w.description, link: w.link, st: w.status === 'ok' ? 'ok' : w.status, hidden: w.hidden, t: Date.parse(w.created_at), likes: likes.filter(l => l.work_id === w.id).length, liked: me && likes.some(l => l.work_id === w.id && l.user_id === me.id) ? [me.id] : [] }));
+  db.works = (wk.data || []).map(w => ({ id: w.id, uid: w.user_id, name: w.author_name, ev: w.event_id, kind: w.kind, img: safeImg(w.image_url), title: w.title, desc: w.description, link: w.link, st: w.status === 'ok' ? 'ok' : w.status, hidden: w.hidden, t: Date.parse(w.created_at), likes: likes.filter(l => l.work_id === w.id).length, liked: me && likes.some(l => l.work_id === w.id && l.user_id === me.id) ? [me.id] : [] }));
   db.lessons = (ls.data || []).map(l => ({ id: l.id, title: l.title, mins: l.minutes, ic: l.icon, video: l.video_url, pts: l.points || [], hidden: l.hidden }));
   db.faq = (fq.data || []).map(f => ({ id: f.id, q: f.q, a: f.a, hidden: f.hidden }));
   db.fb = (fbk.data || []).map(f => ({ ev: f.event_id, uid: f.user_id, rating: f.rating, benefit: f.benefit, rec: f.recommend, next: f.next_topic, t: Date.parse(f.created_at) }));
@@ -123,7 +123,7 @@ function ecCard(e) {
   <div class="meta"><span>${ic('place', 18)}${esc(e.place)}</span>${e.dur ? `<span>${ic('time', 18)}${esc(e.dur)}</span>` : ''}</div>
   ${meter(e)}<div class="evf">${regBtn(e)}</div></div></article>`
 }
-const wkCard = (w, showSt) => { const e = evById(w.ev); return `<button class="wk" data-work="${w.id}"><div class="thumb k-${w.kind}">${ic(w.kind, 56)}${showSt ? `<span class="st ${w.st === 'ok' ? 'ok' : w.st === 'pending' ? 'warn' : 'mute'}">${w.st === 'ok' ? 'منشور' : w.st === 'pending' ? 'قيد المراجعة' : 'غير مقبول'}</span>` : ''}</div>
+const wkCard = (w, showSt) => { const e = evById(w.ev); return `<button class="wk" data-work="${w.id}"><div class="thumb k-${w.kind}${w.img ? ' hasimg' : ''}">${w.img ? `<img src="${esc(w.img)}" alt="" loading="lazy">` : ic(w.kind, 56)}${showSt ? `<span class="st ${w.st === 'ok' ? 'ok' : w.st === 'pending' ? 'warn' : 'mute'}">${w.st === 'ok' ? 'منشور' : w.st === 'pending' ? 'قيد المراجعة' : 'غير مقبول'}</span>` : ''}</div>
  <div class="wb"><span class="chip" style="justify-self:start">${KINDS[w.kind]}</span><h3>${esc(w.title)}</h3><span class="from">من: ${esc(e ? e.title : '')}</span>
  <div class="by"><span>${av(w.name)}${esc(w.name)}</span><span class="likes">${ic('heart', 18)}${w.likes}</span></div></div></button>` };
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10-6.4a1 1 0 0 0 0-1.72l-10-6.4A1 1 0 0 0 8 5.6z"/></svg>';
@@ -332,15 +332,15 @@ function trackLesson(l) {
 }
 function workInfo(id) {
   const w = db.works.find(x => x.id === id); if (!w) return; const e = evById(w.ev), liked = me && w.liked.includes(me.id), lk = safeUrl(w.link);
-  openInfo(`<div class="thumb k-${w.kind}" style="height:180px;border-radius:20px;margin:-6px -6px 0">${ic(w.kind, 64)}</div><div class="dh" style="margin-top:18px"><span class="chip">${KINDS[w.kind]}</span>${xBtn}</div>
+  openInfo(`<div class="thumb k-${w.kind}${w.img ? ' hasimg' : ''}" style="height:${w.img ? 'auto' : '180px'};border-radius:20px;margin:-6px -6px 0">${w.img ? `<img src="${esc(w.img)}" alt="صورة العمل: ${esc(w.title)}" style="max-height:60vh">` : ic(w.kind, 64)}</div><div class="dh" style="margin-top:18px"><span class="chip">${KINDS[w.kind]}</span>${xBtn}</div>
  <h3 id="infoT" style="font-size:clamp(22px,3vw,30px);margin:12px 0 8px">${esc(w.title)}</h3>${e ? `<p class="mute" style="font-size:14px">من: ${esc(e.title)}</p>` : ''}<p style="margin-top:12px">${esc(w.desc)}</p>
  <div class="by" style="margin-top:18px"><span>${av(w.name)}<b>${esc(w.name)}</b></span>${w.st === 'ok' ? `<button class="btn b-line b-sm" data-like="${w.id}" aria-pressed="${!!liked}">${ic('heart', 18)}${liked ? 'أعجبك' : 'إعجاب'} · ${w.likes}</button>` : `<span class="st warn">قيد المراجعة</span>`}</div>
- ${lk ? `<a class="btn b-vio" style="margin-top:18px" href="${esc(lk)}" target="_blank" rel="noopener">${ic('link', 20)}افتح العمل</a>` : ''}`)
+ <div class="tact" style="margin-top:18px">${lk ? `<a class="btn b-vio" href="${esc(lk)}" target="_blank" rel="noopener">${ic('link', 20)}افتح العمل</a>` : ''}${me && w.uid === me.id ? `<button class="btn b-line b-danger" data-wkdel="${w.id}">${ic('trash', 20)}حذف العمل</button>` : ''}</div>`)
 }
 function openSubmit(evId) {
   const mine = db.regs.filter(r => r.uid === me.id && r.st !== 'cx').map(r => evById(r.ev)).filter(Boolean);
   const evs = [...mine, ...db.events.filter(e => (e.status === 'pub' || e.status === 'closed') && !mine.includes(e))];
-  lastFocus = document.activeElement; $('#fWk').reset(); $('#eWk').textContent = ''; $('#wkEv').innerHTML = `<option value="">عمل مستقل (غير مرتبط بفعالية)</option>` + evs.map(e => `<option value="${e.id}" ${e.id === evId ? 'selected' : ''}>${esc(e.title)}</option>`).join(''); $('#wkd').classList.add('on'); setTimeout(() => $('#fWk select').focus(), 30)
+  lastFocus = document.activeElement; $('#fWk').reset(); $('#eWk').textContent = ''; wkImg = ''; pvWk(); $('#wkEv').innerHTML = `<option value="">عمل مستقل (غير مرتبط بفعالية)</option>` + evs.map(e => `<option value="${e.id}" ${e.id === evId ? 'selected' : ''}>${esc(e.title)}</option>`).join(''); $('#wkd').classList.add('on'); setTimeout(() => $('#fWk select').focus(), 30)
 }
 const closeDlgs = () => { stopScan(); const open = $$('.dlg.on'); open.forEach(d => d.classList.remove('on')); if (open.length && !$('#auth').classList.contains('on')) pending = null; if (open.length && lastFocus && document.contains(lastFocus)) lastFocus.focus() };
 
@@ -359,6 +359,14 @@ const TIMES = (() => { const o = []; for (let m = 6 * 60; m <= 23 * 60 + 30; m +
 function fillTimes(sel, val) { const list = TIMES.includes(val) || !val ? TIMES : [...TIMES, val].sort(); sel.innerHTML = list.map(t => `<option value="${t}">${hm(t).replace(' ص', ' صباحاً').replace(' م', ' مساءً')}</option>`).join(''); sel.value = val || '17:00' }
 function readImg(file) { return new Promise((res, rej) => { if (!file || !/^image\//.test(file.type)) return rej('type'); const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, 1080 / im.width, 1350 / im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); let q = .86, d = c.toDataURL('image/jpeg', q); while (d.length > 1400000 && q > .5) { q -= .08; d = c.toDataURL('image/jpeg', q) } res(d) }; im.onerror = () => rej('img'); im.src = r.result }; r.onerror = () => rej('read'); r.readAsDataURL(file) }) }
 function dataBlob(dataUrl) { const [h, b] = dataUrl.split(','), bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: h.slice(5, h.indexOf(';')) }) }
+let wkImg = '';
+const pvWk = () => { $('#wkPv').innerHTML = wkImg ? `<img src="${wkImg}" alt="معاينة صورة العمل">` : `<span class="mute" style="font-size:12px;text-align:center;padding:6px">بدون صورة</span>`; $('#wkImgX').hidden = !wkImg };
+async function uploadWorkImg(dataUrl) {
+  const path = `${me.id}/${crypto.randomUUID()}.jpg`;
+  const { error } = await sb.storage.from('works').upload(path, dataBlob(dataUrl), { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw error;
+  return sb.storage.from('works').getPublicUrl(path).data.publicUrl
+}
 async function uploadPoster(dataUrl) {
   const blob = dataBlob(dataUrl), path = `${crypto.randomUUID()}.jpg`;
   const { error } = await sb.storage.from('posters').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
@@ -392,7 +400,7 @@ function vRegs(att) {
 function vWReview() {
   const p = db.works.filter(w => w.st === 'pending'), done = db.works.filter(w => w.st !== 'pending').length;
   return `<div class="ahead"><div><h2>مراجعة الأعمال</h2><p class="mute" style="margin-top:6px">أعمال أرسلها المشاركون. المقبول يظهر في «${esc(sec('showcase').title)}».</p></div><span class="mute">${done} عملاً تمت مراجعته</span></div>
- ${p.length ? `<div class="grid">${p.map(w => { const e = evById(w.ev), lk = safeUrl(w.link); return `<article class="ev"><div class="thumb k-${w.kind}" style="border-radius:18px;height:120px">${ic(w.kind, 48)}</div><span class="chip" style="align-self:start">${KINDS[w.kind]}</span><h3>${esc(w.title)}</h3><p class="d">${esc(w.desc)}</p>
+ ${p.length ? `<div class="grid">${p.map(w => { const e = evById(w.ev), lk = safeUrl(w.link); return `<article class="ev"><div class="thumb k-${w.kind}${w.img ? ' hasimg' : ''}" style="border-radius:18px;height:120px">${w.img ? `<img src="${esc(w.img)}" alt="" loading="lazy">` : ic(w.kind, 48)}</div><span class="chip" style="align-self:start">${KINDS[w.kind]}</span><h3>${esc(w.title)}</h3><p class="d">${esc(w.desc)}</p>
  <div class="meta"><span>${ic('user', 18)}${esc(w.name)}</span><span>${ic('workshop', 18)}${esc(e ? e.title : '')}</span>${lk ? `<span>${ic('link', 18)}<a href="${esc(lk)}" target="_blank" rel="noopener">الرابط</a></span>` : ''}</div>
  <div class="evf"><button class="btn b-line b-sm" data-wrej="${w.id}">رفض</button><button class="btn b-vio b-sm" data-wok="${w.id}">قبول ونشر</button></div></article>` }).join('')}</div>`
       : `<div class="empty">${ic('approve', 40)}<p>لا توجد أعمال بانتظار المراجعة.</p></div>`}`
@@ -653,6 +661,7 @@ document.addEventListener('click', async ev => {
   else if (d.like) { const w = db.works.find(x => x.id === d.like); await busy(t, async () => { const r = w.liked.length ? await sb.from('work_likes').delete().eq('work_id', w.id).eq('user_id', me.id) : await sb.from('work_likes').insert({ work_id: w.id, user_id: me.id }); if (r.error) { toast(errMsg(r.error), 'info'); return } await reload(); workInfo(w.id); rerender() }) }
   else if ('submit' in d) { if (need({ t: 'submit', id: d.submit || '' }, 'سجّل دخولك لعرض ما أنجزته في الفعاليات.')) { closeDlgs(); openSubmit(d.submit) } }
   else if (d.ics) ics(d.ics);
+  else if (d.wkdel) { const w = db.works.find(x => x.id === d.wkdel); if (!w || !confirm(`حذف «${w.title}» نهائياً؟ لا يمكن التراجع عن الحذف.`)) return; await busy(t, async () => { const { error } = await sb.from('works').delete().eq('id', w.id); if (error) { toast(errMsg(error), 'info'); return } const m = w.img && w.img.match(/\/public\/works\/(.+)$/); if (m) await sb.storage.from('works').remove([decodeURIComponent(m[1])]); closeDlgs(); toast('حُذف العمل', 'trash'); await refresh() }) }
   else if ('scan' in d) { if (need({ t: 'go', id: 'mine' }, 'سجّل دخولك أولاً ثم امسح رمز الحضور.')) openScanner() }
   else if (d.fb) fbForm(d.fb);
   else if (d.qr) showQR(d.qr, false, t);
@@ -684,6 +693,7 @@ document.addEventListener('click', async ev => {
   else if (d.wrej) busy(t, () => upd('works', d.wrej, { status: 'rej' }, 'لم يُقبل العمل', 'close'));
   else if ('out' in d) { await sb.auth.signOut(); closeDrawer(); toast('تم تسجيل الخروج', 'logout') }
   else if (t.id === 'evImgX') { evImg = ''; evImgDirty = true; pvImg() }
+  else if (t.id === 'wkImgX') { wkImg = ''; pvWk() }
   else if (t.id === 'gBtn') { if (!GOOGLE_ENABLED) { $('#eG').textContent = 'الدخول بحساب Google غير مفعّل بعد. استخدم البريد وكلمة المرور.'; return } const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } }); if (error) $('#eG').textContent = 'تعذّر فتح الدخول بحساب Google.' }
   else if (t.id === 'forgot') { const em = String($('#fIn').email.value || '').trim(); if (!EMAIL.test(em)) { $('#eIn').textContent = 'اكتب بريدك الإلكتروني أولاً، ثم اضغط «نسيت كلمة المرور؟».'; return } await busy(t, async () => { const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin }); $('#eIn').textContent = !error ? 'أرسلنا رابط تعيين كلمة المرور إلى بريدك. افتح أحدث رسالة فقط، مرة واحدة.' : /after (\d+) seconds/.test(error.message) ? `انتظر ${error.message.match(/after (\d+) seconds/)[1]} ثانية ثم اطلب الرابط مرة أخرى.` : /rate|limit/i.test(error.message) ? 'وصلنا الحد المسموح من الرسائل في الساعة. حاول بعد ساعة.' : 'تعذّر الإرسال الآن، حاول بعد دقائق.' }) }
   else if (t.id === 'copy') { const rs = db.regs.filter(r => r.ev === selEv && r.st !== 'cx'); const csv = '﻿الاسم,الهاتف,من أين,الحالة,الحضور,التقييم\n' + rs.map(r => [r.name, r.phone || '', r.from || '', r.st === 'ok' ? 'مؤكد' : 'انتظار', r.att ? 'حضر' : '', (db.fb.find(f => f.ev === r.ev && f.uid === r.uid) || {}).rating || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'); navigator.clipboard?.writeText(csv).then(() => toast('نُسخت القائمة', 'check'), () => toast('تعذّر النسخ', 'info')) }
@@ -699,6 +709,7 @@ document.addEventListener('change', async ev => {
   else if (d.lsshow) await upd('lessons', d.lsshow, { hidden: !t.checked }, t.checked ? 'الدرس ظاهر' : 'أُخفي الدرس', 'eye');
   else if (d.fqshow) await upd('faqs', d.fqshow, { hidden: !t.checked }, t.checked ? 'السؤال ظاهر' : 'أُخفي السؤال', 'eye');
   else if (d.wkshow) await upd('works', d.wkshow, { hidden: !t.checked }, t.checked ? 'العمل ظاهر' : 'أُخفي العمل', 'eye');
+  else if (t.id === 'wkImg') { const f = t.files && t.files[0]; t.value = ''; readImg(f).then(u => { wkImg = u; pvWk() }, () => toast('تعذّرت قراءة الصورة. جرّب JPG أو PNG.', 'info')) }
   else if (t.id === 'evImg') { const f = t.files && t.files[0]; t.value = ''; readImg(f).then(u => { evImg = u; evImgDirty = true; pvImg() }, () => toast('تعذّرت قراءة الصورة. جرّب JPG أو PNG.', 'info')) }
 });
 document.addEventListener('input', ev => { if (ev.target.id === 'q') { q = ev.target.value.trim(); $('#elist').innerHTML = eventsList() } });
@@ -752,7 +763,9 @@ sub('#fWk', async (form, f) => {
   const link = String(f.link || '').trim();
   const err = !String(f.title).trim() ? 'اكتب عنوان العمل.' : String(f.desc).trim().length < 20 ? 'اكتب وصفاً من 20 حرفاً على الأقل.' : link && !/^https:\/\/\S+\.\S+/.test(link) ? 'الرابط يجب أن يبدأ بـ https://' : '';
   $('#eWk').textContent = err; if (err) return;
-  const { error } = await sb.from('works').insert({ event_id: f.ev || null, kind: f.kind, title: String(f.title).trim(), description: String(f.desc).trim(), link, author_name: me.name, user_id: me.id });
+  let image_url = '';
+  if (wkImg) { $('#eWk').textContent = 'جارٍ رفع الصورة…'; try { image_url = await uploadWorkImg(wkImg) } catch (e) { $('#eWk').textContent = 'تعذّر رفع الصورة. جرّب صورة أصغر أو أرسل بدون صورة.'; return } $('#eWk').textContent = '' }
+  const { error } = await sb.from('works').insert({ event_id: f.ev || null, kind: f.kind, title: String(f.title).trim(), description: String(f.desc).trim(), link, image_url, author_name: me.name, user_id: me.id });
   if (error) { $('#eWk').textContent = errMsg(error); return }
   $('#wkd').classList.remove('on'); toast('أُرسل عملك للمراجعة، وستجده في «أعمالي»', 'upload'); wtab = 'mine'; await reload(); go('works')
 });
