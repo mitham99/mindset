@@ -44,5 +44,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "mindsetinitiative.vercel.app"
+        }
+      ],
+      "destination": "https://mindset.autos/:path*",
+      "permanent": false
+    }
   ]
 }
