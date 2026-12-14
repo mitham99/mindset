@@ -455,3 +455,22 @@ body,p,.ad,.d,.exp{font-weight:400}
 /* الشعار المعتمد ديسمبر 2026 */
 .logo img{display:block;height:56px;width:auto}.flogo{display:block;height:106px;width:auto}.dlogo{display:block;height:42px;width:auto}
 @media (max-width:639px){.logo img{height:40px}}
+/* الحضور برمز QR والاستبيان */
+.ckres{display:grid;justify-items:center;text-align:center;gap:10px;padding:6px 0 18px}.ckres h2{margin:0;font-size:24px}.ckres p{margin:0}.ckres>.ico{color:var(--vio)}
+.ckok{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--lime);color:var(--deep);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.fbform{border-top:1.5px dashed var(--line);padding-top:18px;gap:16px}.fbhead{margin:0;font-weight:700;color:var(--vio);text-align:center}
+.fbform fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}.fbform legend{font-weight:700;font-size:16px;margin-bottom:10px;padding:0}
+.stars{display:flex;gap:6px;justify-content:center}.stars button{background:none;border:0;padding:4px;cursor:pointer;color:var(--line);min-width:48px;min-height:48px}.stars button[aria-pressed=true]{color:#F2B705}.stars button[aria-pressed=true] .ico{fill:#F2B705}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.opt{position:relative;display:block!important}.opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.opt span{display:grid;place-items:center;min-height:48px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;transition:.15s}.opt input:checked+span{background:var(--vio);color:#fff;box-shadow:none}.opt input:focus-visible+span{outline:3px solid var(--vio);outline-offset:2px}
+.fbsum h3{margin:0 0 14px}.fbsum .lbl{font-size:13px;color:var(--mute);margin:0 0 8px}.fbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
+.fbrow{display:grid;grid-template-columns:56px 1fr 28px;align-items:center;gap:10px;font-size:14px;margin-bottom:6px}.fbrow .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.fbrow .bar i{display:block;height:100%;background:var(--vio);border-radius:9px}.fbrow b{text-align:end}
+.nexts{margin:0;padding:0 18px;display:grid;gap:6px}
+.qrsheet{text-align:center}.qrsheet .lbl{margin:0;font-size:13px;font-weight:700;color:var(--vio)}.qrsheet h2{margin:4px 0}
+.qrbox{width:min(360px,80vw);margin:18px auto;padding:14px;background:#fff;border-radius:22px;box-shadow:inset 0 0 0 2px var(--line)}.qrbox svg{display:block;width:100%;height:auto}
+.qrsteps{text-align:start;margin:0 auto;max-width:420px;padding-inline-start:22px;display:grid;gap:4px}.qrnote{font-size:14px;margin-top:12px}.qract{justify-content:center;margin-top:16px}
+.scanbox{position:relative;margin-top:16px;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:1}.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:18%;border:4px solid var(--lime);border-radius:22px;box-shadow:0 0 0 999px rgba(10,8,25,.35)}
+@media print{body>*:not(#info){display:none!important}#info{position:static!important;display:block!important;background:none!important;backdrop-filter:none!important;padding:0}#info .sheet{max-height:none;box-shadow:none;width:100%;animation:none}#info .x,.qract{display:none!important}.qrbox{width:120mm;box-shadow:none}.qrsheet h2{font-size:32px}}
+.fbsum,.panel>.mute:only-child{padding:22px}

@@ -15,11 +15,11 @@ const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? u : '';
 const safeImg = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')) || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/posters\//.test(String(u || '')) ? u : '';
 const SEC0 = { announce: { on: true, title: 'الإعلانات', sub: '' }, journey: { on: true, title: 'رحلة 2027', sub: '' }, showcase: { on: true, title: 'أعمال المشاركين', sub: '' }, free: { on: true, title: 'دروس مجانية سريعة', sub: '' }, faq: { on: true, title: 'أسئلة شائعة', sub: '' } };
 const SECN = { announce: 'شريط الإعلانات', journey: 'رحلة الفعاليات', showcase: 'أعمال المشاركين', free: 'الدروس المجانية', faq: 'الأسئلة الشائعة' };
-const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير' };
+const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور متاح يوم الفعالية فقط، من ساعة قبل بدايتها إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية' };
 const errMsg = e => { const m = String(e?.message || e || ''); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'حدث خطأ، حاول مرة أخرى' };
 
 /* ---------- البيانات ---------- */
-let db = { site: { sec: JSON.parse(JSON.stringify(SEC0)), foot: { l1: '', l2: '' } }, events: [], stats: {}, regs: [], works: [], lessons: [], faq: [], staff: [], profiles: {} };
+let db = { fb: [], site: { sec: JSON.parse(JSON.stringify(SEC0)), foot: { l1: '', l2: '' } }, events: [], stats: {}, regs: [], works: [], lessons: [], faq: [], staff: [], profiles: {} };
 let me = null, loaded = false;
 const sec = k => ({ ...SEC0[k], ...(db.site.sec[k] || {}) });
 const on = k => sec(k).on !== false;
@@ -45,9 +45,10 @@ async function reload() {
     sb.from('faqs').select('*').order('sort'),
     me ? sb.from('registrations').select('*') : Promise.resolve({ data: [] }),
     staff ? sb.from('profiles').select('id,name,email,phone,from_place,role') : Promise.resolve({ data: [] }),
-    mgr ? sb.from('staff_emails').select('*') : Promise.resolve({ data: [] })];
-  const [site, ev, st, wk, lk, ls, fq, rg, pf, se] = await Promise.all(q);
-  const fail = [site, ev, st, wk, lk, ls, fq, rg, pf, se].find(r => r.error);
+    mgr ? sb.from('staff_emails').select('*') : Promise.resolve({ data: [] }),
+    me ? sb.from('feedback').select('event_id,user_id,rating,benefit,recommend,next_topic,created_at') : Promise.resolve({ data: [] })];
+  const [site, ev, st, wk, lk, ls, fq, rg, pf, se, fbk] = await Promise.all(q);
+  const fail = [site, ev, st, wk, lk, ls, fq, rg, pf, se, fbk].find(r => r.error);
   if (fail) console.error(fail.error);
   (site.data || []).forEach(r => { if (r.key === 'sections') db.site.sec = r.value; if (r.key === 'footer') db.site.foot = r.value });
   db.events = (ev.data || []).map(mapEv);
@@ -59,6 +60,7 @@ async function reload() {
   db.works = (wk.data || []).map(w => ({ id: w.id, uid: w.user_id, name: w.author_name, ev: w.event_id, kind: w.kind, title: w.title, desc: w.description, link: w.link, st: w.status === 'ok' ? 'ok' : w.status, hidden: w.hidden, t: Date.parse(w.created_at), likes: likes.filter(l => l.work_id === w.id).length, liked: me && likes.some(l => l.work_id === w.id && l.user_id === me.id) ? [me.id] : [] }));
   db.lessons = (ls.data || []).map(l => ({ id: l.id, title: l.title, mins: l.minutes, ic: l.icon, video: l.video_url, pts: l.points || [], hidden: l.hidden }));
   db.faq = (fq.data || []).map(f => ({ id: f.id, q: f.q, a: f.a, hidden: f.hidden }));
+  db.fb = (fbk.data || []).map(f => ({ ev: f.event_id, uid: f.user_id, rating: f.rating, benefit: f.benefit, rec: f.recommend, next: f.next_topic, t: Date.parse(f.created_at) }));
   db.staff = (se.data || []).map(s => { const p = Object.values(db.profiles).find(x => x.email === s.email); return { email: s.email, role: s.role, active: !!p, name: p?.name || '' } });
   loaded = true;
 }
@@ -206,6 +208,8 @@ function eventsList() {
 const vEvents = () => `<div class="wrap page"><div class="ph"><div><h1>الفعاليات</h1><p class="mute">كل الورش والبرامج والمعسكرات القادمة، مرتبة حسب التاريخ.</p></div></div>
  <div class="tools"><div class="srch">${ic('search', 20)}<input type="search" id="q" placeholder="ابحث باسم الفعالية أو المكان" value="${esc(q)}" aria-label="بحث"></div><div class="filters">${filterBtns()}</div></div>
  <div id="elist">${eventsList()}</div></div>${footer()}`;
+const isToday = e => e.start <= TODAY && (e.end || e.start) >= TODAY;
+const myFb = id => me && db.fb.find(f => f.ev === id && f.uid === me.id);
 function ticket(r, e) {
   const x = pd(e.start), past = (e.end || e.start) < TODAY;
   return `<article class="ticket"><div class="tdate"><b>${x.d}</b><span>${MON[x.m - 1]} ${x.y}</span><span>${wday(e.start)}</span></div>
@@ -213,12 +217,12 @@ function ticket(r, e) {
   <h3 style="font-size:21px">${esc(e.title)}</h3>
   <div class="tm"><span>${ic('date', 19)}${e.end ? when(e) : fmtY(e.start)}</span><span>${ic('time', 19)}${hours(e)}</span><span>${ic('place', 19)}${esc(e.place)}</span></div>
   <details><summary>تفاصيل الفعالية</summary><p style="margin-top:8px">${esc(e.desc)}</p><dl>${e.dur ? `<dt>المدة</dt><dd>${esc(e.dur)}</dd>` : ''}${e.note ? `<dt>الأيام</dt><dd>${esc(e.note)}</dd>` : ''}<dt>التوقيت</dt><dd>${hours(e)}</dd><dt>المكان</dt><dd>${esc(e.place)}</dd></dl></details>
-  <div class="tact">${r.att ? `<button class="btn b-vio b-sm" data-submit="${e.id}">${ic('upload', 18)}اعرض عملك</button>` : ''}${past ? '' : `<button class="btn b-line b-sm" data-ics="${e.id}">${ic('calendar_add', 18)}أضف إلى تقويمك</button>${r.att ? '' : `<button class="btn b-line b-sm" data-cancel="${e.id}">إلغاء الحجز</button>`}`}</div></div></article>`
+  <div class="tact">${!r.att && isToday(e) ? `<button class="btn b-lime b-sm" data-scan>${ic('attendance', 18)}سجّل حضورك</button>` : ''}${r.att && !myFb(e.id) ? `<button class="btn b-lime b-sm" data-fb="${e.id}">${ic('star', 18)}قيّم الفعالية</button>` : ''}${r.att ? `<button class="btn b-vio b-sm" data-submit="${e.id}">${ic('upload', 18)}اعرض عملك</button>` : ''}${past ? '' : `<button class="btn b-line b-sm" data-ics="${e.id}">${ic('calendar_add', 18)}أضف إلى تقويمك</button>${r.att ? '' : `<button class="btn b-line b-sm" data-cancel="${e.id}">إلغاء الحجز</button>`}`}</div></div></article>`
 }
 function vMine() {
   const rs = db.regs.filter(r => r.uid === me.id && r.st !== 'cx').map(r => ({ r, e: evById(r.ev) })).filter(x => x.e).sort((a, b) => a.e.start.localeCompare(b.e.start));
   const up = rs.filter(x => (x.e.end || x.e.start) >= TODAY), past = rs.filter(x => (x.e.end || x.e.start) < TODAY).reverse();
-  return `<div class="wrap page"><div class="ph"><div><h1>فعالياتي</h1><p class="mute">كل ما حجزته، بالتاريخ والتوقيت والتفاصيل.</p></div><button class="btn b-line" data-drawer>${ic('agenda', 20)}أجندتي</button></div>
+  return `<div class="wrap page"><div class="ph"><div><h1>فعالياتي</h1><p class="mute">كل ما حجزته، بالتاريخ والتوقيت والتفاصيل.</p></div><div class="tact" style="margin:0"><button class="btn b-lime" data-scan>${ic('attendance', 20)}امسح رمز الحضور</button><button class="btn b-line" data-drawer>${ic('agenda', 20)}أجندتي</button></div></div>
  ${up.length ? `<div style="display:grid;gap:16px">${up.map(({ r, e }) => ticket(r, e)).join('')}</div>` : `<div class="empty">${ic('ticket', 40)}<p>لا توجد حجوزات قادمة.</p><a class="btn b-vio" href="#events">تصفّح الفعاليات</a></div>`}
  ${past.length ? `<div class="mgrp"><h2>فعاليات سابقة</h2><div style="display:grid;gap:16px">${past.map(({ r, e }) => ticket(r, e)).join('')}</div></div>` : ''}</div>`
 }
@@ -314,7 +318,7 @@ function openSubmit(evId) {
   if (!att.length) { toast('يمكنك عرض عملك بعد حضور فعالية وتسجيل حضورك فيها', 'info'); return }
   lastFocus = document.activeElement; $('#fWk').reset(); $('#eWk').textContent = ''; $('#wkEv').innerHTML = att.map(e => `<option value="${e.id}" ${e.id === evId ? 'selected' : ''}>${esc(e.title)}</option>`).join(''); $('#wkd').classList.add('on'); setTimeout(() => $('#fWk select').focus(), 30)
 }
-const closeDlgs = () => { const open = $$('.dlg.on'); open.forEach(d => d.classList.remove('on')); if (open.length && !$('#auth').classList.contains('on')) pending = null; if (open.length && lastFocus && document.contains(lastFocus)) lastFocus.focus() };
+const closeDlgs = () => { stopScan(); const open = $$('.dlg.on'); open.forEach(d => d.classList.remove('on')); if (open.length && !$('#auth').classList.contains('on')) pending = null; if (open.length && lastFocus && document.contains(lastFocus)) lastFocus.focus() };
 
 /* ---------- نموذج الفعالية ---------- */
 let evImg = '', evImgDirty = false;
@@ -353,12 +357,13 @@ function vRegs(att) {
   const ev = db.events.filter(e => e.status === 'pub' || e.status === 'closed'); if (!ev.length) return `<div class="ahead"><div><h2>${att ? 'الحضور' : 'التسجيلات'}</h2></div></div><div class="empty"><p>لا توجد فعاليات منشورة بعد.</p></div>`;
   if (!selEv || !ev.find(e => e.id === selEv)) selEv = (ev.filter(e => (e.end || e.start) >= TODAY).sort((a, b) => a.start.localeCompare(b.start))[0] || ev[0]).id;
   const rs = db.regs.filter(r => r.ev === selEv && r.st !== 'cx').sort((a, b) => a.t - b.t), e = evById(selEv);
-  return `<div class="ahead"><div><h2>${att ? 'الحضور' : 'التسجيلات'}</h2><p class="mute" style="margin-top:6px">${att ? 'سجّل الحضور يوم الفعالية. من يُسجَّل حضوره يستطيع عرض عمله.' : 'المسجلون في كل فعالية وبيانات التواصل معهم.'}</p></div>
- <label class="f" style="min-width:min(320px,100%)">الفعالية<select id="selEv">${ev.map(x => `<option value="${x.id}" ${x.id === selEv ? 'selected' : ''}>${esc(x.title)} · ${fmt(x.start)}</option>`).join('')}</select></label></div>
- <div class="kpis" style="margin-bottom:20px"><div class="kpi"><span>${ic('ticket', 18)}مقاعد مؤكدة</span><b>${rs.filter(r => r.st === 'ok').length}</b></div><div class="kpi"><span>${ic('wait', 18)}في الانتظار</span><b>${rs.filter(r => r.st === 'wait').length}</b></div><div class="kpi"><span>${ic('attendance', 18)}حضروا</span><b>${rs.filter(r => r.att).length}</b></div><div class="kpi"><span>${ic('seats', 18)}مقاعد متبقية</span><b>${left(e)}</b></div></div>
+  const fbs = db.fb.filter(f => f.ev === selEv), avg = fbs.length ? (fbs.reduce((a, f) => a + f.rating, 0) / fbs.length).toFixed(1) : '—';
+  return `<div class="ahead"><div><h2>${att ? 'الحضور' : 'التسجيلات'}</h2><p class="mute" style="margin-top:6px">${att ? 'اعرض رمز QR في القاعة، يمسحه المشارك من جواله فيُسجَّل حضوره ببيانات حسابه. ويمكنك التأشير يدوياً أيضاً.' : 'المسجلون في كل فعالية وبيانات التواصل معهم.'}</p></div>
+ <div class="tact" style="margin:0;align-items:flex-end"><label class="f" style="min-width:min(320px,100%)">الفعالية<select id="selEv">${ev.map(x => `<option value="${x.id}" ${x.id === selEv ? 'selected' : ''}>${esc(x.title)} · ${fmt(x.start)}</option>`).join('')}</select></label>${att ? `<button class="btn b-lime" data-qr="${selEv}">${ic('attendance', 20)}رمز الحضور QR</button>` : ''}</div></div>
+ <div class="kpis" style="margin-bottom:20px"><div class="kpi"><span>${ic('ticket', 18)}مقاعد مؤكدة</span><b>${rs.filter(r => r.st === 'ok').length}</b></div><div class="kpi"><span>${ic('wait', 18)}في الانتظار</span><b>${rs.filter(r => r.st === 'wait').length}</b></div><div class="kpi"><span>${ic('attendance', 18)}حضروا</span><b>${rs.filter(r => r.att).length}</b></div><div class="kpi"><span>${ic('seats', 18)}مقاعد متبقية</span><b>${left(e)}</b></div>${att ? `<div class="kpi"><span>${ic('star', 18)}متوسط التقييم</span><b>${avg}${fbs.length ? ` <small style="font-size:16px;font-weight:500">من 5 · ${fbs.length} تقييم</small>` : ''}</b></div>` : ''}</div>
  ${rs.length ? `<div class="panel tbl"><div class="tscroll"><table class="stack"><thead><tr><th>الاسم</th><th>الهاتف</th><th>من أين</th><th>الحالة</th>${att ? '<th>الحضور</th>' : ''}</tr></thead><tbody>
  ${rs.map(r => `<tr><td>${esc(r.name)}</td><td class="num" dir="ltr">${esc(r.phone || '—')}</td><td>${esc(r.from || '—')}</td><td>${r.st === 'wait' ? '<span class="st warn">انتظار</span>' : '<span class="st ok">مؤكد</span>'}</td>${att ? `<td>${r.st === 'ok' ? `<label class="tog"><input type="checkbox" data-att="${r.id}" ${r.att ? 'checked' : ''}> حضر</label>` : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
- ${att ? '' : `<button class="btn b-line" id="copy" style="margin-top:16px">نسخ القائمة (CSV)</button>`}`: `<div class="empty"><p>لا يوجد مسجلون في هذه الفعالية بعد.</p></div>`}`
+ ${att ? fbPanel(fbs) : `<button class="btn b-line" id="copy" style="margin-top:16px">نسخ القائمة (CSV)</button>`}`: `<div class="empty"><p>لا يوجد مسجلون في هذه الفعالية بعد.</p></div>`}`
 }
 function vWReview() {
   const p = db.works.filter(w => w.st === 'pending'), done = db.works.filter(w => w.st !== 'pending').length;
@@ -472,6 +477,7 @@ function route() {
   if (!loaded) return;
   let h = decodeURIComponent(location.hash.slice(1)) || 'home'; const r = role(); clearInterval(ctimer);
   if (/access_token|error_description|type=recovery/.test(h)) h = 'home';
+  if (h.startsWith('checkin/')) { const p = parseCheckin('#' + h), to = r === 'visitor' ? 'mine' : 'home'; history.replaceState(null, '', location.pathname + '#' + to); h = to; if (p) setTimeout(() => doCheckin(p.id, p.code), 0) }
   if (h === 'login') { if (r === 'guest') openAuth('in'); h = START[r]; history.replaceState(null, '', '#' + h) }
   const staff = r === 'admin' || r === 'manager';
   const page = ANCH.includes(h) ? 'home' : h;
@@ -501,7 +507,7 @@ async function afterLogin() {
   let p = pending; if (!p) { try { p = JSON.parse(sessionStorage.getItem('ms_pending') || 'null') } catch (e) { } } pending = null; try { sessionStorage.removeItem('ms_pending') } catch (e) { }
   if (me.role !== 'visitor') { cur = ''; go(START[me.role]); return }
   cur = ''; route();
-  if (p) { if (p.t === 'reg') { await register(p.id); go('mine') } else if (p.t === 'lesson') lessonInfo(p.id); else if (p.t === 'work') workInfo(p.id); else if (p.t === 'submit') openSubmit(p.id); else if (p.t === 'go') go(p.id) }
+  if (p) { if (p.t === 'reg') { await register(p.id); go('mine') } else if (p.t === 'lesson') lessonInfo(p.id); else if (p.t === 'work') workInfo(p.id); else if (p.t === 'submit') openSubmit(p.id); else if (p.t === 'go') go(p.id); else if (p.t === 'checkin') doCheckin(p.id, p.code) }
 }
 async function register(id, btn) {
   const e = evById(id); if (!e || e.status !== 'pub') { toast('التسجيل مغلق لهذه الفعالية', 'lock'); return }
@@ -518,6 +524,62 @@ function ics(id) {
   const e = evById(id); const d = s => s.replace(/-/g, ''), t = s => s.replace(':', '') + '00', end = e.end && e.type === 'c' ? e.end : e.start;
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mindset//AR', 'BEGIN:VEVENT', `UID:${e.id}@mindset`, `DTSTAMP:${d(TODAY)}T000000`, `DTSTART;TZID=Asia/Muscat:${d(e.start)}T${t(e.t1)}`, `DTEND;TZID=Asia/Muscat:${d(end)}T${t(e.t2)}`, `SUMMARY:${e.title}`, `LOCATION:${e.place}`, `DESCRIPTION:${String(e.desc).replace(/\n/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = `mindset-${e.id.slice(0, 8)}.ics`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 500); toast('حُفظ ملف الموعد، افتحه لإضافته إلى تقويمك', 'calendar_add')
+}
+/* ---------- الحضور برمز QR والاستبيان ---------- */
+const loadJs = src => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`) && (src.includes('jsQR') ? window.jsQR : window.qrcode)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s) });
+const parseCheckin = txt => { const m = String(txt || '').match(/#checkin\/([0-9a-f-]{36})\/([0-9a-f]{16})/i); return m ? { id: m[1], code: m[2] } : null };
+async function doCheckin(id, code) {
+  if (!need({ t: 'checkin', id, code }, 'سجّل دخولك أو أنشئ حساباً ليُسجَّل حضورك في الفعالية.')) return;
+  const { data, error } = await sb.rpc('check_in', { p_event: id, p_code: code });
+  if (error) { openInfo(`${xBtn}<div class="ckres">${ic('info', 56)}<h2 id="infoT">لم يُسجَّل الحضور</h2><p class="mute">${esc(errMsg(error))}</p><button class="btn b-vio" data-x>حسناً</button></div>`); return }
+  await reload(); rerender();
+  const e = evById(id) || { title: '' };
+  openInfo(`${xBtn}<div class="ckres"><span class="ckok">${ic('check', 44)}</span><h2 id="infoT">${data === 'already' ? 'حضورك مسجّل من قبل' : 'تم تسجيل حضورك'}</h2><p><b>${esc(me.name || '')}</b><br><span class="mute">${esc(e.title)}</span></p></div>${myFb(id) ? '<button class="btn b-vio" data-x style="width:100%">تمام</button>' : fbHTML(id, true)}`)
+}
+const OPT = (name, items) => `<div class="opts" role="radiogroup">${items.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" value="${v}" required><span>${l}</span></label>`).join('')}</div>`;
+const fbHTML = (id, after) => `<form id="fFb" class="f fbform" data-ev="${id}" novalidate>${after ? '<p class="fbhead">استبيان سريع · أقل من دقيقة</p>' : `<h2 id="infoT">قيّم الفعالية</h2><p class="mute">${esc(evById(id)?.title || '')}</p>`}
+ <input type="hidden" name="rating" value="">
+ <fieldset><legend>١. كيف تقيّم الفعالية بشكل عام؟</legend><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-rate="${n}" aria-pressed="false" aria-label="${n} من 5">${ic('star', 30)}</button>`).join('')}</div></fieldset>
+ <fieldset><legend>٢. قد إيش استفدت عملياً؟</legend>${OPT('benefit', [['high', 'كثير'], ['mid', 'متوسط'], ['low', 'قليل']])}</fieldset>
+ <fieldset><legend>٣. تنصح صديقك يحضرها؟</legend>${OPT('rec', [['yes', 'أكيد'], ['maybe', 'يمكن'], ['no', 'لا']])}</fieldset>
+ <label>٤. وش تحب نقدّم في الفعالية الجاية؟ <span class="mute">(اختياري)</span><textarea name="next" rows="2" maxlength="300" placeholder="مثلاً: تصميم بالذكاء الاصطناعي، تحليل بيانات…"></textarea></label>
+ <p class="err" id="eFb" role="alert"></p><button class="btn b-vio" type="submit">إرسال التقييم</button><button class="btn b-line" type="button" data-x>لاحقاً</button></form>`;
+function fbForm(id) { openInfo(`${xBtn}${fbHTML(id, false)}`) }
+function fbPanel(fbs) {
+  if (!fbs.length) return `<div class="panel" style="margin-top:16px"><p class="mute">لا توجد تقييمات بعد. يظهر الاستبيان للمشارك مباشرة بعد تسجيل حضوره بالرمز.</p></div>`;
+  const c = (k, v) => fbs.filter(f => f[k] === v).length, bar = (l, n) => `<div class="fbrow"><span>${l}</span><div class="bar"><i style="width:${pct(n, fbs.length)}%"></i></div><b>${n}</b></div>`;
+  const nexts = fbs.filter(f => f.next).sort((a, b) => b.t - a.t);
+  return `<div class="panel fbsum" style="margin-top:16px"><h3>نتائج الاستبيان</h3><div class="fbgrid"><div><p class="lbl">الاستفادة العملية</p>${bar('كثير', c('benefit', 'high'))}${bar('متوسط', c('benefit', 'mid'))}${bar('قليل', c('benefit', 'low'))}</div><div><p class="lbl">ينصح بها صديقه</p>${bar('أكيد', c('rec', 'yes'))}${bar('يمكن', c('rec', 'maybe'))}${bar('لا', c('rec', 'no'))}</div></div>
+ ${nexts.length ? `<p class="lbl" style="margin-top:18px">مقترحات المشاركين للفعالية القادمة</p><ul class="nexts">${nexts.map(f => `<li>${esc(f.next)}</li>`).join('')}</ul>` : ''}</div>`
+}
+async function showQR(id, reset, btn) {
+  await busy(btn, async () => {
+    const [{ data: code, error }] = await Promise.all([sb.rpc('checkin_code', { p_event: id, p_reset: !!reset }), loadJs('/assets/vendor/qrcode.js')]);
+    if (error || !code) { toast(errMsg(error), 'info'); return }
+    const url = `${location.origin}/#checkin/${id}/${code}`, q = qrcode(0, 'M'); q.addData(url); q.make();
+    const e = evById(id);
+    openInfo(`${xBtn}<div class="qrsheet"><p class="lbl">رمز الحضور</p><h2 id="infoT">${esc(e.title)}</h2><p class="mute">${e.end ? when(e) : fmtY(e.start)} · ${hours(e)} · ${esc(e.place)}</p>
+ <div class="qrbox">${q.createSvgTag({ cellSize: 8, margin: 2, scalable: true })}</div>
+ <ol class="qrsteps"><li>افتح كاميرا جوالك ووجّهها إلى الرمز</li><li>اضغط الرابط وادخل بحسابك في منصة مايند سيت</li><li>يُسجَّل حضورك تلقائياً، ثم أجب عن استبيان قصير</li></ol>
+ <p class="mute qrnote">يعمل الرمز يوم الفعالية فقط، من ساعة قبل بدايتها إلى ساعة بعد نهايتها.</p>
+ <div class="tact qract"><button class="btn b-vio" data-qrprint>${ic('download', 18)}طباعة / حفظ PDF</button><button class="btn b-line" data-qrcopy="${esc(url)}">${ic('link', 18)}نسخ الرابط</button><button class="btn b-line" data-qrnew="${id}">تجديد الرمز</button></div></div>`);
+    if (reset) toast('جُدِّد الرمز، والقديم لم يعد يعمل', 'lock')
+  })
+}
+let scanStream = null, scanRaf = 0;
+function stopScan() { cancelAnimationFrame(scanRaf); if (scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null }
+async function openScanner() {
+  openInfo(`${xBtn}<h2 id="infoT">امسح رمز الحضور</h2><p class="mute">وجّه الكاميرا إلى رمز QR المعروض في القاعة.</p><div class="scanbox"><video id="scanV" playsinline muted></video><i class="scanframe"></i></div><p class="mute" id="scanMsg" role="status" style="text-align:center;margin-top:12px"></p>`);
+  try { await loadJs('/assets/vendor/jsQR.js'); scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }) }
+  catch (err) { const m = $('#scanMsg'); if (m) m.textContent = 'تعذّر فتح الكاميرا. اسمح للموقع باستخدامها من إعدادات المتصفح، أو امسح الرمز بكاميرا جوالك مباشرة.'; return }
+  const v = $('#scanV'); if (!v || !$('#info').classList.contains('on')) return stopScan(); v.srcObject = scanStream; try { await v.play() } catch (e) { }
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  const tick = () => {
+    if (!scanStream || !$('#info').classList.contains('on') || !document.contains(v)) return stopScan();
+    if (v.readyState >= 2 && v.videoWidth) { const w = 480, h = Math.round(v.videoHeight * w / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h); const r = window.jsQR(x.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' }); if (r) { const p = parseCheckin(r.data); if (p) { stopScan(); doCheckin(p.id, p.code); return } $('#scanMsg').textContent = 'هذا الرمز ليس رمز حضور مايند سيت.' } }
+    scanRaf = requestAnimationFrame(tick)
+  };
+  tick()
 }
 async function upd(table, id, patch, okMsg, icon = 'check') { const { error } = await sb.from(table).update(patch).eq('id', id); if (error) { toast(errMsg(error), 'info'); return false } if (okMsg) toast(okMsg, icon); await refresh(); return true }
 
@@ -538,6 +600,13 @@ document.addEventListener('click', async ev => {
   else if (d.like) { const w = db.works.find(x => x.id === d.like); await busy(t, async () => { const r = w.liked.length ? await sb.from('work_likes').delete().eq('work_id', w.id).eq('user_id', me.id) : await sb.from('work_likes').insert({ work_id: w.id, user_id: me.id }); if (r.error) { toast(errMsg(r.error), 'info'); return } await reload(); workInfo(w.id); rerender() }) }
   else if ('submit' in d) { if (need({ t: 'submit', id: d.submit || '' }, 'سجّل دخولك لعرض ما أنجزته في الفعاليات.')) { closeDlgs(); openSubmit(d.submit) } }
   else if (d.ics) ics(d.ics);
+  else if ('scan' in d) { if (need({ t: 'go', id: 'mine' }, 'سجّل دخولك أولاً ثم امسح رمز الحضور.')) openScanner() }
+  else if (d.fb) fbForm(d.fb);
+  else if (d.qr) showQR(d.qr, false, t);
+  else if (d.qrnew) { if (!confirm('تجديد الرمز يُبطل الرمز القديم وأي نسخة مطبوعة منه. متابعة؟')) return; showQR(d.qrnew, true, t) }
+  else if (d.qrcopy) navigator.clipboard?.writeText(d.qrcopy).then(() => toast('نُسخ رابط الحضور', 'link'), () => toast('تعذّر النسخ', 'info'));
+  else if ('qrprint' in d) print();
+  else if (d.rate) { $$('[data-rate]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.rate <= +d.rate)); $('#fFb').rating.value = d.rate }
   else if (d.slide !== undefined) { setSlide(+d.slide); startCar() }
   else if (d.next) { setSlide(ci + (+d.next)); startCar() }
   else if (d.f) { filt = d.f; $$('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filt)); const tr = $('#track'); if (tr) tr.innerHTML = journeyCards(); const el = $('#elist'); if (el) el.innerHTML = eventsList() }
@@ -563,7 +632,7 @@ document.addEventListener('click', async ev => {
   else if (t.id === 'evImgX') { evImg = ''; evImgDirty = true; pvImg() }
   else if (t.id === 'gBtn') { if (!GOOGLE_ENABLED) { $('#eG').textContent = 'الدخول بحساب Google غير مفعّل بعد. استخدم البريد وكلمة المرور.'; return } const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } }); if (error) $('#eG').textContent = 'تعذّر فتح الدخول بحساب Google.' }
   else if (t.id === 'forgot') { const em = String($('#fIn').email.value || '').trim(); if (!EMAIL.test(em)) { $('#eIn').textContent = 'اكتب بريدك الإلكتروني أولاً، ثم اضغط «نسيت كلمة المرور؟».'; return } await busy(t, async () => { const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin }); $('#eIn').textContent = !error ? 'أرسلنا رابط تعيين كلمة المرور إلى بريدك. افتح أحدث رسالة فقط، مرة واحدة.' : /after (\d+) seconds/.test(error.message) ? `انتظر ${error.message.match(/after (\d+) seconds/)[1]} ثانية ثم اطلب الرابط مرة أخرى.` : /rate|limit/i.test(error.message) ? 'وصلنا الحد المسموح من الرسائل في الساعة. حاول بعد ساعة.' : 'تعذّر الإرسال الآن، حاول بعد دقائق.' }) }
-  else if (t.id === 'copy') { const rs = db.regs.filter(r => r.ev === selEv && r.st !== 'cx'); const csv = '﻿الاسم,الهاتف,من أين,الحالة,الحضور\n' + rs.map(r => [r.name, r.phone || '', r.from || '', r.st === 'ok' ? 'مؤكد' : 'انتظار', r.att ? 'حضر' : ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'); navigator.clipboard?.writeText(csv).then(() => toast('نُسخت القائمة', 'check'), () => toast('تعذّر النسخ', 'info')) }
+  else if (t.id === 'copy') { const rs = db.regs.filter(r => r.ev === selEv && r.st !== 'cx'); const csv = '﻿الاسم,الهاتف,من أين,الحالة,الحضور,التقييم\n' + rs.map(r => [r.name, r.phone || '', r.from || '', r.st === 'ok' ? 'مؤكد' : 'انتظار', r.att ? 'حضر' : '', (db.fb.find(f => f.ev === r.ev && f.uid === r.uid) || {}).rating || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'); navigator.clipboard?.writeText(csv).then(() => toast('نُسخت القائمة', 'check'), () => toast('تعذّر النسخ', 'info')) }
   else if (t.id === 'copyRep') { navigator.clipboard?.writeText(reportText()).then(() => toast('نُسخ التقرير', 'check'), () => toast('تعذّر النسخ', 'info')) }
   else if (t.closest('#tIn')) setTab('in'); else if (t.closest('#tUp')) setTab('up');
 });
@@ -644,6 +713,7 @@ sub('#fEv', async (form, f) => {
   $('#evd').classList.remove('on'); toast(f.id ? 'حُفظت التعديلات' : me.role === 'manager' ? 'نُشرت الفعالية' : 'أُرسلت الفعالية للمدير للاعتماد', f.id ? 'check' : 'approve'); await refresh()
 });
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'fFb') { e.preventDefault(); const f = e.target, btn = f.querySelector('[type=submit]'), v = Object.fromEntries(new FormData(f)); if (!v.rating || !v.benefit || !v.rec) { $('#eFb').textContent = 'أجب عن الأسئلة الثلاثة الأولى.'; return } await busy(btn, async () => { const { error } = await sb.rpc('submit_feedback', { p_event: f.dataset.ev, p_rating: +v.rating, p_benefit: v.benefit, p_recommend: v.rec, p_next: String(v.next || '').trim() }); if (error) { $('#eFb').textContent = errMsg(error); return } closeDlgs(); toast('شكراً، وصلنا تقييمك', 'star'); await refresh() }); return }
   const id = e.target.id; if (!['fPro', 'fSite', 'fLs', 'fFq', 'fStaff'].includes(id)) return; e.preventDefault();
   const btn = e.target.querySelector('[type=submit]'), f = Object.fromEntries(new FormData(e.target));
   await busy(btn, async () => {
