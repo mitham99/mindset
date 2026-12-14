@@ -495,3 +495,21 @@ body.certprint #shell,body.certprint #main,body.certprint .certwrap{display:bloc
 body.certprint .certwrap>:not(.certscale){display:none!important}
 body.certprint .certscale{width:297mm!important;height:209.5mm!important;box-shadow:none!important;border-radius:0!important;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
 body.certprint .cert{transform:scale(.79373)!important}}
+/* مشغّل الدروس من يوتيوب */
+.player:has(iframe){padding:0;overflow:hidden;background:#000}.player iframe{width:100%;height:100%;border:0;display:block}
+.lthumb .yth{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lthumb:has(.yth)::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(10,8,25,.55))}
+.lthumb>span{z-index:1}#lsDone:disabled{opacity:1;background:var(--soft);color:var(--mute);cursor:not-allowed;box-shadow:inset 0 0 0 1.5px var(--line)}
+/* الشريط السفلي على الجوال: داكن بهوية المبادرة ومتصل بأسفل الشاشة */
+@media(max-width:860px){
+ html{background:#15132B}
+ .bbar{background:#15132B;border-top:1px solid rgba(255,255,255,.08);backdrop-filter:none;padding:6px 8px max(8px,env(safe-area-inset-bottom))}
+ .bbar a{color:#A9A4CC;min-height:52px;font-size:11.5px;gap:3px;border-radius:14px}
+ .bbar a .ico{width:22px;height:22px}
+ .bbar a[aria-current=page]{color:#D4F24A;background:rgba(212,242,74,.1)}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(max-width:860px){
+ body:has(.foot){padding-bottom:0}
+ .foot{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+#lsDone{white-space:nowrap}

@@ -127,11 +127,12 @@ const wkCard = (w, showSt) => { const e = evById(w.ev); return `<button class="w
  <div class="wb"><span class="chip" style="justify-self:start">${KINDS[w.kind]}</span><h3>${esc(w.title)}</h3><span class="from">من: ${esc(e ? e.title : '')}</span>
  <div class="by"><span>${av(w.name)}${esc(w.name)}</span><span class="likes">${ic('heart', 18)}${w.likes}</span></div></div></button>` };
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10-6.4a1 1 0 0 0 0-1.72l-10-6.4A1 1 0 0 0 8 5.6z"/></svg>';
-const lsCard = l => { const done = me && me.watched.includes(l.id); return `<button class="ls" data-lesson="${l.id}"><div class="lthumb"><span class="tp">${PLAY}</span><span class="tl">${l.mins} دقائق</span>
+const lsCard = l => { const done = me && me.watched.includes(l.id); return `<button class="ls" data-lesson="${l.id}"><div class="lthumb">${ytId(l.video) ? `<img class="yth" src="https://i.ytimg.com/vi/${ytId(l.video)}/hqdefault.jpg" alt="" loading="lazy">` : ''}<span class="tp">${PLAY}</span><span class="tl">${l.mins} دقائق</span>
  ${!me ? `<span class="lk">${ic('lock', 16)}بعد تسجيل الدخول</span>` : done ? `<span class="tk tag">${ic('check', 16)}شاهدته</span>` : ''}<span class="tic">${ic(l.ic || 'video', 30)}</span></div>
  <div class="lb"><h3>${esc(l.title)}</h3><span>فريق مايند سيت · درس قصير مسجّل</span></div></button>` };
 const shown = () => db.works.filter(w => w.st === 'ok' && !w.hidden).sort((a, b) => b.likes - a.likes);
-const lessons = () => db.lessons.filter(l => !l.hidden);
+const ytId = u => { const m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : '' };
+const lessons = () => db.lessons.filter(l => !l.hidden && ytId(l.video));
 const faqs = () => db.faq.filter(f => !f.hidden);
 
 /* ---------- الإعلانات ---------- */
@@ -234,7 +235,7 @@ function vWorks() {
   const mineW = me && me.role === 'visitor' ? db.works.filter(w => w.uid === me.id).sort((a, b) => b.t - a.t) : []; const list = wtab === 'mine' ? mineW : shown();
   return `<div class="wrap page"><div class="ph"><div><h1>${esc(sec('showcase').title)}</h1><p class="mute">${esc(sec('showcase').sub)}</p></div><button class="btn b-vio" data-submit>${ic('upload', 20)}اعرض عملك</button></div>
  ${me && me.role === 'visitor' ? `<div class="seg3" role="group" style="margin-bottom:22px"><button data-wtab="all" aria-pressed="${wtab === 'all'}">كل الأعمال</button><button data-wtab="mine" aria-pressed="${wtab === 'mine'}">أعمالي (${mineW.length})</button></div>` : ''}
- ${list.length ? `<div class="grid">${list.map(w => wkCard(w, wtab === 'mine')).join('')}</div>` : `<div class="empty">${ic('showcase', 40)}<p>${wtab === 'mine' ? 'لم ترسل أي عمل بعد. بعد حضورك لفعالية، شارك ما أنجزته فيها.' : 'لا توجد أعمال منشورة بعد.'}</p></div>`}
+ ${list.length ? `<div class="grid">${list.map(w => wkCard(w, wtab === 'mine')).join('')}</div>` : `<div class="empty">${ic('showcase', 40)}<p>${wtab === 'mine' ? 'لم ترسل أي عمل بعد. شارك مشروعك أو ما أنجزته بأدوات الذكاء الاصطناعي.' : 'لا توجد أعمال منشورة بعد.'}</p></div>`}
  </div>${footer()}`
 }
 function vLessons() {
@@ -302,24 +303,44 @@ function evInfo(id) {
  <div class="ticket" style="grid-template-columns:minmax(0,1fr);margin-top:18px"><div class="tb"><dl style="margin:0"><dt>التاريخ</dt><dd>${e.end ? `${fmtY(e.start)} – ${fmtY(e.end)}` : `${wday(e.start)} ${fmtY(e.start)}`}</dd>${e.note ? `<dt>الأيام</dt><dd>${esc(e.note)}</dd>` : ''}<dt>التوقيت</dt><dd>${hours(e)}</dd><dt>المكان</dt><dd>${esc(e.place)}</dd>${e.dur ? `<dt>المدة</dt><dd>${esc(e.dur)}</dd>` : ''}${e.dl ? `<dt>آخر موعد للتسجيل</dt><dd>${fmtY(e.dl)}</dd>` : ''}<dt>المقاعد</dt><dd>${l ? `متبقٍ ${l} من ${e.seats}` : 'اكتمل العدد، يمكنك الانضمام لقائمة الانتظار'}</dd></dl></div></div>
  <div class="tact" style="margin-top:20px">${past || e.status !== 'pub' ? '<span class="st mute">التسجيل مغلق</span>' : regBtn(e, '')}${myReg(e.id) && !past ? `<button class="btn b-line" data-ics="${e.id}">${ic('calendar_add', 20)}أضف إلى تقويمك</button>` : ''}</div>`)
 }
+let lsTrack = null;
 function lessonInfo(id) {
-  const l = db.lessons.find(x => x.id === id); if (!l) return; const done = me.watched.includes(id), v = safeUrl(l.video);
+  const l = db.lessons.find(x => x.id === id); if (!l) return; const done = me.watched.includes(id), y = ytId(l.video);
   openInfo(`<div class="dh"><span class="chip">${ic('video', 16)}درس قصير · ${l.mins} دقائق</span>${xBtn}</div><h3 id="infoT" style="font-size:clamp(22px,3vw,30px);margin-top:14px">${esc(l.title)}</h3>
- <div class="player">${v ? `<div style="display:grid;gap:12px;justify-items:center">${ic('video', 56)}<a class="btn b-lime" href="${esc(v)}" target="_blank" rel="noopener">شاهد الفيديو</a></div>` : `<div style="display:grid;gap:10px;justify-items:center">${ic('video', 56)}<b style="color:#fff">الفيديو قيد التجهيز</b><span style="font-size:14px">يُضاف قريباً، وهذه أهم نقاط الدرس.</span></div>`}</div>
- <h4 style="margin:0 0 8px;font-size:17px">أهم ما في الدرس</h4><ol style="margin:0;padding-inline-start:20px;display:grid;gap:6px">${(l.pts || []).map(p => `<li>${esc(p)}</li>`).join('')}</ol>
- <div class="tact" style="margin-top:22px">${done ? `<span class="tag">${ic('check', 16)}شاهدت هذا الدرس</span>` : `<button class="btn b-vio" data-watched="${l.id}">${ic('check', 20)}أنهيت الدرس</button>`}</div>`)
+ <div class="player">${y ? `<iframe id="ytF" src="https://www.youtube-nocookie.com/embed/${y}?enablejsapi=1&rel=0&playsinline=1&modestbranding=1&origin=${encodeURIComponent(location.origin)}" title="${esc(l.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : `<div style="display:grid;gap:10px;justify-items:center">${ic('video', 56)}<b style="color:#fff">الفيديو قيد التجهيز</b></div>`}</div>
+ ${(l.pts || []).length ? `<h4 style="margin:0 0 8px;font-size:17px">أهم ما في الدرس</h4><ol style="margin:0;padding-inline-start:20px;display:grid;gap:6px">${l.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
+ <div class="tact" style="margin-top:22px" id="lsAct">${done ? `<span class="tag">${ic('check', 16)}شاهدت هذا الدرس</span>` : `<button class="btn b-vio" id="lsDone" data-watched="${l.id}" disabled>${ic('check', 20)}<span>أكمل مشاهدة الفيديو</span></button><span class="mute" id="lsPct" style="font-size:14px"></span>`}</div>`);
+  if (!done && y) trackLesson(l)
+}
+// يُحسب الدرس منتهياً بعد مشاهدة 90% من مدته فعلياً (لا يُحتسب التقديم السريع)
+function trackLesson(l) {
+  const f = $('#ytF'); if (!f) return;
+  const t = lsTrack = { id: l.id, seen: 0, last: null, dur: 0, ok: false, heard: false };
+  const ping = () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*') } catch (e) { } };
+  f.addEventListener('load', () => { ping(); setTimeout(ping, 800) });
+  const unlock = () => { if (t.ok || lsTrack !== t) return; t.ok = true; const b = $('#lsDone'); if (b) { b.disabled = false; b.querySelector('span').textContent = 'أنهيت الدرس' } const p = $('#lsPct'); if (p) p.textContent = 'أحسنت! أكملت مشاهدة الفيديو' };
+  const onMsg = ev => {
+    if (lsTrack !== t || !$('#info').classList.contains('on')) return removeEventListener('message', onMsg);
+    if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(ev.origin) || ev.source !== f.contentWindow) return;
+    let d; try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data } catch (e) { return }
+    const i = d && d.info; if (!i) return; t.heard = true;
+    if (i.duration) t.dur = i.duration;
+    if (typeof i.currentTime === 'number') { const c = i.currentTime; if (t.last !== null && c > t.last && c - t.last <= 3) t.seen += c - t.last; t.last = c }
+    if (t.dur) { const pc = Math.min(100, Math.round(t.seen / t.dur * 100)), p = $('#lsPct'); if (p && !t.ok) p.textContent = `شاهدت ${pc}%`; if (t.seen >= t.dur * .9) unlock() }
+  };
+  addEventListener('message', onMsg)
 }
 function workInfo(id) {
   const w = db.works.find(x => x.id === id); if (!w) return; const e = evById(w.ev), liked = me && w.liked.includes(me.id), lk = safeUrl(w.link);
   openInfo(`<div class="thumb k-${w.kind}" style="height:180px;border-radius:20px;margin:-6px -6px 0">${ic(w.kind, 64)}</div><div class="dh" style="margin-top:18px"><span class="chip">${KINDS[w.kind]}</span>${xBtn}</div>
- <h3 id="infoT" style="font-size:clamp(22px,3vw,30px);margin:12px 0 8px">${esc(w.title)}</h3><p class="mute" style="font-size:14px">من: ${esc(e ? e.title : '')}</p><p style="margin-top:12px">${esc(w.desc)}</p>
+ <h3 id="infoT" style="font-size:clamp(22px,3vw,30px);margin:12px 0 8px">${esc(w.title)}</h3>${e ? `<p class="mute" style="font-size:14px">من: ${esc(e.title)}</p>` : ''}<p style="margin-top:12px">${esc(w.desc)}</p>
  <div class="by" style="margin-top:18px"><span>${av(w.name)}<b>${esc(w.name)}</b></span>${w.st === 'ok' ? `<button class="btn b-line b-sm" data-like="${w.id}" aria-pressed="${!!liked}">${ic('heart', 18)}${liked ? 'أعجبك' : 'إعجاب'} · ${w.likes}</button>` : `<span class="st warn">قيد المراجعة</span>`}</div>
  ${lk ? `<a class="btn b-vio" style="margin-top:18px" href="${esc(lk)}" target="_blank" rel="noopener">${ic('link', 20)}افتح العمل</a>` : ''}`)
 }
 function openSubmit(evId) {
-  const att = db.regs.filter(r => r.uid === me.id && r.att).map(r => evById(r.ev)).filter(Boolean);
-  if (!att.length) { toast('يمكنك عرض عملك بعد حضور فعالية وتسجيل حضورك فيها', 'info'); return }
-  lastFocus = document.activeElement; $('#fWk').reset(); $('#eWk').textContent = ''; $('#wkEv').innerHTML = att.map(e => `<option value="${e.id}" ${e.id === evId ? 'selected' : ''}>${esc(e.title)}</option>`).join(''); $('#wkd').classList.add('on'); setTimeout(() => $('#fWk select').focus(), 30)
+  const mine = db.regs.filter(r => r.uid === me.id && r.st !== 'cx').map(r => evById(r.ev)).filter(Boolean);
+  const evs = [...mine, ...db.events.filter(e => (e.status === 'pub' || e.status === 'closed') && !mine.includes(e))];
+  lastFocus = document.activeElement; $('#fWk').reset(); $('#eWk').textContent = ''; $('#wkEv').innerHTML = `<option value="">عمل مستقل (غير مرتبط بفعالية)</option>` + evs.map(e => `<option value="${e.id}" ${e.id === evId ? 'selected' : ''}>${esc(e.title)}</option>`).join(''); $('#wkd').classList.add('on'); setTimeout(() => $('#fWk select').focus(), 30)
 }
 const closeDlgs = () => { stopScan(); const open = $$('.dlg.on'); open.forEach(d => d.classList.remove('on')); if (open.length && !$('#auth').classList.contains('on')) pending = null; if (open.length && lastFocus && document.contains(lastFocus)) lastFocus.focus() };
 
@@ -424,7 +445,7 @@ function vContent() {
   if (ctab === 'ev') { const ev = [...db.events].sort((a, b) => b.start.localeCompare(a.start)); b = `<div style="margin-bottom:14px"><button class="btn b-lime" data-evnew>+ فعالية جديدة تُنشر مباشرة</button></div>
   ${ev.length ? `<div class="panel">${ev.map(e => `<div class="crow">${poster(e, 'sm')}<div><b>${esc(e.title)}</b><div class="sub">${TYPES[e.type]} · ${when(e)} · <span class="st ${ST[e.status][1]}">${ST[e.status][0]}</span>${safeImg(e.img) ? '' : ' · بدون ملصق'}</div></div>
   <div class="acts3">${sw('data-evshow', e.id, !e.hidden)}<button class="btn b-line b-sm" data-evedit="${e.id}">تعديل</button></div></div>`).join('')}</div>` : '<div class="empty"><p>لا توجد فعاليات بعد.</p></div>'}` }
-  if (ctab === 'ls') b = `<div style="margin-bottom:14px"><button class="btn b-lime" data-lsedit="">+ درس جديد</button></div><div class="panel">${db.lessons.map(l => `<div class="crow nop"><div><b>${esc(l.title)}</b><div class="sub">${l.mins} دقائق · ${safeUrl(l.video) ? 'الفيديو مضاف' : 'بدون رابط فيديو'}</div></div><div class="acts3">${sw('data-lsshow', l.id, !l.hidden)}<button class="btn b-line b-sm" data-lsedit="${l.id}">تعديل</button></div></div>`).join('') || '<div class="empty"><p>لا توجد دروس.</p></div>'}</div>`;
+  if (ctab === 'ls') b = `<div style="margin-bottom:14px"><button class="btn b-lime" data-lsedit="">+ درس جديد</button></div><div class="panel">${db.lessons.map(l => `<div class="crow nop"><div><b>${esc(l.title)}</b><div class="sub">${l.mins} دقائق · ${ytId(l.video) ? 'فيديو يوتيوب مضاف' : 'بدون رابط يوتيوب، لن يظهر للزوار'}</div></div><div class="acts3">${sw('data-lsshow', l.id, !l.hidden)}<button class="btn b-line b-sm" data-lsedit="${l.id}">تعديل</button></div></div>`).join('') || '<div class="empty"><p>لا توجد دروس.</p></div>'}</div>`;
   if (ctab === 'faq') b = `<div style="margin-bottom:14px"><button class="btn b-lime" data-fqedit="">+ سؤال جديد</button></div><div class="panel">${db.faq.map(f => `<div class="crow nop"><div><b>${esc(f.q)}</b><div class="sub">${esc(f.a)}</div></div><div class="acts3">${sw('data-fqshow', f.id, !f.hidden)}<button class="btn b-line b-sm" data-fqedit="${f.id}">تعديل</button><button class="btn b-line b-sm" data-fqdel="${f.id}">حذف</button></div></div>`).join('') || '<div class="empty"><p>لا توجد أسئلة.</p></div>'}</div>`;
   if (ctab === 'wk') { const w = db.works.filter(x => x.st === 'ok'); b = `<p class="mute" style="margin-bottom:14px">الأعمال المقبولة. أخفِ أي عمل لا تريد عرضه.</p><div class="panel">${w.map(x => `<div class="crow nop"><div><b>${esc(x.title)}</b><div class="sub">${esc(x.name)} · ${KINDS[x.kind]} · ${x.likes} إعجاب</div></div><div class="acts3">${sw('data-wkshow', x.id, !x.hidden)}</div></div>`).join('') || '<div class="empty"><p>لا توجد أعمال منشورة.</p></div>'}</div>` }
   return `<div class="ahead"><div><h2>المحتوى</h2><p class="mute" style="margin-top:6px">عدّل ما يظهر في الموقع، وأظهر أو أخفِ أي قسم أو عنصر. التغييرات تظهر للزوار فوراً.</p></div></div>
@@ -433,7 +454,7 @@ function vContent() {
 function lsForm(id) {
   const l = id ? db.lessons.find(x => x.id === id) : { title: '', mins: 4, video: '', pts: [] };
   openInfo(`<div class="dh"><h3 id="infoT">${id ? 'تعديل الدرس' : 'درس جديد'}</h3>${xBtn}</div><form class="f" id="fLs" data-id="${id || ''}" novalidate style="margin-top:16px">
- <label>عنوان الدرس<input name="title" value="${esc(l.title)}" required></label><div class="row"><label>المدة بالدقائق<input name="mins" type="number" min="1" max="60" value="${l.mins}"></label><label>رابط الفيديو (يبدأ بـ https://)<input name="video" dir="ltr" value="${esc(l.video || '')}" placeholder="https://"></label></div>
+ <label>عنوان الدرس<input name="title" value="${esc(l.title)}" required></label><div class="row"><label>المدة بالدقائق<input name="mins" type="number" min="1" max="60" value="${l.mins}"></label><label>رابط الفيديو من يوتيوب<input name="video" dir="ltr" value="${esc(l.video || '')}" placeholder="https://youtu.be/…" required></label></div>
  <label>أهم النقاط (كل نقطة في سطر)<textarea name="pts" rows="4">${esc((l.pts || []).join('\n'))}</textarea></label><p class="err" id="eLs"></p><button class="btn b-vio" type="submit">حفظ</button></form>`)
 }
 function fqForm(id) {
@@ -731,7 +752,7 @@ sub('#fWk', async (form, f) => {
   const link = String(f.link || '').trim();
   const err = !String(f.title).trim() ? 'اكتب عنوان العمل.' : String(f.desc).trim().length < 20 ? 'اكتب وصفاً من 20 حرفاً على الأقل.' : link && !/^https:\/\/\S+\.\S+/.test(link) ? 'الرابط يجب أن يبدأ بـ https://' : '';
   $('#eWk').textContent = err; if (err) return;
-  const { error } = await sb.from('works').insert({ event_id: f.ev, kind: f.kind, title: String(f.title).trim(), description: String(f.desc).trim(), link, author_name: me.name, user_id: me.id });
+  const { error } = await sb.from('works').insert({ event_id: f.ev || null, kind: f.kind, title: String(f.title).trim(), description: String(f.desc).trim(), link, author_name: me.name, user_id: me.id });
   if (error) { $('#eWk').textContent = errMsg(error); return }
   $('#wkd').classList.remove('on'); toast('أُرسل عملك للمراجعة، وستجده في «أعمالي»', 'upload'); wtab = 'mine'; await reload(); go('works')
 });
@@ -752,7 +773,7 @@ document.addEventListener('submit', async e => {
   await busy(btn, async () => {
     if (id === 'fPro') { const n = String(f.name).trim(); if (!n) { toast('اكتب الاسم', 'info'); return } const patch = me.role === 'visitor' ? { name: n, phone: String(f.phone || '').trim(), from_place: String(f.from || '').trim() } : { name: n }; const { error } = await sb.from('profiles').update(patch).eq('id', me.id); if (error) { toast(errMsg(error), 'info'); return } Object.assign(me, { name: n, phone: patch.phone ?? me.phone, from: patch.from_place ?? me.from }); toast('حُفظت التغييرات', 'check'); await refresh() }
     else if (id === 'fSite') { const v = {}; Object.keys(SEC0).forEach(k => { v[k] = { ...sec(k), title: String(f[k + '_title'] || '').trim() || SEC0[k].title, sub: String(f[k + '_sub'] || '').trim() } }); const r1 = await sb.from('site_settings').upsert({ key: 'sections', value: v }), r2 = await sb.from('site_settings').upsert({ key: 'footer', value: { l1: String(f.l1 || '').trim(), l2: String(f.l2 || '').trim() } }); if (r1.error || r2.error) { toast(errMsg(r1.error || r2.error), 'info'); return } toast('حُفظت النصوص', 'check'); await refresh() }
-    else if (id === 'fLs') { const lid = e.target.dataset.id, v = String(f.video || '').trim(); const err = !String(f.title).trim() ? 'اكتب عنوان الدرس.' : v && !safeUrl(v) ? 'رابط الفيديو يجب أن يبدأ بـ https://' : ''; $('#eLs').textContent = err; if (err) return; const row = { title: f.title.trim(), minutes: Math.max(1, +f.mins || 3), video_url: v, points: String(f.pts || '').split('\n').map(s => s.trim()).filter(Boolean) }; const { error } = lid ? await sb.from('lessons').update(row).eq('id', lid) : await sb.from('lessons').insert({ ...row, icon: 'video', sort: db.lessons.length + 1 }); if (error) { $('#eLs').textContent = errMsg(error); return } closeDlgs(); toast('حُفظ الدرس', 'video'); await refresh() }
+    else if (id === 'fLs') { const lid = e.target.dataset.id, v = String(f.video || '').trim(); const err = !String(f.title).trim() ? 'اكتب عنوان الدرس.' : !ytId(v) ? 'ضع رابط فيديو من يوتيوب (youtube.com أو youtu.be).' : ''; $('#eLs').textContent = err; if (err) return; const row = { title: f.title.trim(), minutes: Math.max(1, +f.mins || 3), video_url: v, points: String(f.pts || '').split('\n').map(s => s.trim()).filter(Boolean) }; const { error } = lid ? await sb.from('lessons').update(row).eq('id', lid) : await sb.from('lessons').insert({ ...row, icon: 'video', sort: db.lessons.length + 1 }); if (error) { $('#eLs').textContent = errMsg(error); return } closeDlgs(); toast('حُفظ الدرس', 'video'); await refresh() }
     else if (id === 'fFq') { const fid = e.target.dataset.id; if (!String(f.q).trim() || !String(f.a).trim()) { $('#eFq').textContent = 'اكتب السؤال والجواب.'; return } const row = { q: f.q.trim(), a: f.a.trim() }; const { error } = fid ? await sb.from('faqs').update(row).eq('id', fid) : await sb.from('faqs').insert({ ...row, sort: db.faq.length + 1 }); if (error) { $('#eFq').textContent = errMsg(error); return } closeDlgs(); toast('حُفظ السؤال', 'faq'); await refresh() }
     else if (id === 'fStaff') { const em = String(f.email || '').trim().toLowerCase(); if (!EMAIL.test(em)) { $('#eSt').textContent = 'اكتب بريداً إلكترونياً صحيحاً.'; return } if (db.staff.some(s => s.email === em)) { $('#eSt').textContent = 'هذا البريد مضاف مسبقاً.'; return } const { error } = await sb.rpc('add_staff', { p_email: em }); if (error) { $('#eSt').textContent = errMsg(error); return } $('#eSt').textContent = ''; toast('أُضيف الإداري. سيُنشئ كلمة مروره عند أول دخول', 'team'); await refresh() }
   })
