@@ -16,7 +16,7 @@ const safeImg = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')
 const SEC0 = { announce: { on: true, title: 'الإعلانات', sub: '' }, journey: { on: true, title: 'رحلة 2027', sub: '' }, showcase: { on: true, title: 'أعمال المشاركين', sub: '' }, free: { on: true, title: 'دروس مجانية سريعة', sub: '' }, faq: { on: true, title: 'أسئلة شائعة', sub: '' } };
 const SECN = { announce: 'شريط الإعلانات', journey: 'رحلة الفعاليات', showcase: 'أعمال المشاركين', free: 'الدروس المجانية', faq: 'الأسئلة الشائعة' };
 const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور يفتح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية', bad_name: 'اكتب اسمك الكامل كما تريده في الشهادة (3 أحرف على الأقل).' };
-const errMsg = e => { const m = String(e?.message || e || ''); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'حدث خطأ، حاول مرة أخرى' };
+const errMsg = e => { if (e?.code === '42501' || e?.code === 'PGRST301' || /JWT/i.test(String(e?.message || ''))) return 'انتهت جلستك. سجّل خروجك وادخل مرة ثانية.'; const m = String(e?.message || e || ''); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'حدث خطأ، حاول مرة أخرى' };
 
 /* ---------- البيانات ---------- */
 let db = { fb: [], certs: [], site: { sec: JSON.parse(JSON.stringify(SEC0)), foot: { l1: '', l2: '' } }, events: [], stats: {}, regs: [], works: [], lessons: [], faq: [], staff: [], profiles: {} };
@@ -531,6 +531,12 @@ const refresh = async () => { await reload(); rerender(); if ($('#drw').classLis
 /* ---------- الدخول والحجز ---------- */
 function openAuth(tab, why) { if (!$('#auth').classList.contains('on')) lastFocus = document.activeElement; closeDrawer(); $('#auth').classList.add('on'); setTab(tab); $('#authWhy').textContent = why || 'ادخل ببريدك الإلكتروني وكلمة المرور، أو أنشئ حساباً جديداً.'; setTimeout(() => { const f = $('#auth form:not([hidden]) input:not([type=hidden])'); f && f.focus() }, 60) }
 function setTab(t) { $('#tIn').setAttribute('aria-selected', t !== 'up'); $('#tUp').setAttribute('aria-selected', t === 'up'); ['in', 'up', 'set', 'done', 'new'].forEach(k => { $('#f' + k[0].toUpperCase() + k.slice(1)).hidden = t !== k }); const sub = ['set', 'done', 'new'].includes(t); $('#authTabs').hidden = sub; $('#gWrap').hidden = sub || !GOOGLE_ENABLED; $('#eG').textContent = ''; $('#authT').textContent = { up: 'حساب جديد', set: 'أول دخول', done: 'أكمل بياناتك', new: 'كلمة مرور جديدة' }[t] || 'تسجيل الدخول' }
+async function authed(act) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) return true;
+  me = null; cur = ''; route(); pending = act; try { sessionStorage.setItem('ms_pending', JSON.stringify(act)) } catch (e) { }
+  openAuth('in', 'انتهت جلستك على هذا الجهاز. سجّل دخولك مرة ثانية وبنكمل لك الخطوة.'); return false
+}
 function need(act, why) { if (me && me.role === 'visitor') return true; if (me) { toast('هذه الخدمة لحسابات الزوار', 'info'); return false } pending = act; try { sessionStorage.setItem('ms_pending', JSON.stringify(act)) } catch (e) { } openAuth('in', why); return false }
 async function afterLogin() {
   $('#auth').classList.remove('on'); $$('#auth form').forEach(f => f.reset());
@@ -545,13 +551,14 @@ async function register(id, btn) {
   const e = evById(id); if (!e || e.status !== 'pub') { toast('التسجيل مغلق لهذه الفعالية', 'lock'); return }
   if (!need({ t: 'reg', id }, `سجّل دخولك أو أنشئ حساباً لنحجز لك مقعداً في «${e.title}».`)) return;
   if (myReg(id)) { toast('مقعدك محجوز في هذه الفعالية', 'ticket'); return }
+  if (!(await authed({ t: 'reg', id }))) return;
   await busy(btn, async () => {
     const { data, error } = await sb.rpc('book_event', { p_event: id });
     if (error) { toast(errMsg(error), 'info'); return }
     closeDlgs(); toast(data === 'wait' ? 'العدد مكتمل، أضفناك إلى قائمة الانتظار' : `حُجز مقعدك في «${e.title}»`, 'ticket'); await refresh()
   })
 }
-async function cancel(id, btn) { await busy(btn, async () => { const { error } = await sb.rpc('cancel_booking', { p_event: id }); if (error) { toast(errMsg(error), 'info'); return } closeDlgs(); toast('أُلغي الحجز', 'ticket'); await refresh() }) }
+async function cancel(id, btn) { if (!(await authed({ t: 'go', id: 'mine' }))) return; await busy(btn, async () => { const { error } = await sb.rpc('cancel_booking', { p_event: id }); if (error) { toast(errMsg(error), 'info'); return } closeDlgs(); toast('أُلغي الحجز', 'ticket'); await refresh() }) }
 function ics(id) {
   const e = evById(id); const d = s => s.replace(/-/g, ''), t = s => s.replace(':', '') + '00', end = e.end && e.type === 'c' ? e.end : e.start;
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mindset//AR', 'BEGIN:VEVENT', `UID:${e.id}@mindset`, `DTSTAMP:${d(TODAY)}T000000`, `DTSTART;TZID=Asia/Muscat:${d(e.start)}T${t(e.t1)}`, `DTEND;TZID=Asia/Muscat:${d(end)}T${t(e.t2)}`, `SUMMARY:${e.title}`, `LOCATION:${e.place}`, `DESCRIPTION:${String(e.desc).replace(/\n/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
@@ -562,6 +569,7 @@ const loadJs = src => new Promise((res, rej) => { if (document.querySelector(`sc
 const parseCheckin = txt => { const m = String(txt || '').match(/#checkin\/([0-9a-f-]{36})\/([0-9a-f]{16})/i); return m ? { id: m[1], code: m[2] } : null };
 async function doCheckin(id, code) {
   if (!need({ t: 'checkin', id, code }, 'سجّل دخولك أو أنشئ حساباً ليُسجَّل حضورك في الفعالية.')) return;
+  if (!(await authed({ t: 'checkin', id, code }))) return;
   const { data, error } = await sb.rpc('check_in', { p_event: id, p_code: code });
   if (error) { openInfo(`${xBtn}<div class="ckres">${ic('info', 56)}<h2 id="infoT">لم يُسجَّل الحضور</h2><p class="mute">${esc(errMsg(error))}</p><button class="btn b-vio" data-x>حسناً</button></div>`); return }
   await reload(); rerender();
