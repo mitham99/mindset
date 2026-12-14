@@ -472,5 +472,26 @@ body,p,.ad,.d,.exp{font-weight:400}
 .qrsteps{text-align:start;margin:0 auto;max-width:420px;padding-inline-start:22px;display:grid;gap:4px}.qrnote{font-size:14px;margin-top:12px}.qract{justify-content:center;margin-top:16px}
 .scanbox{position:relative;margin-top:16px;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:1}.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .scanframe{position:absolute;inset:18%;border:4px solid var(--lime);border-radius:22px;box-shadow:0 0 0 999px rgba(10,8,25,.35)}
-@media print{body>*:not(#info){display:none!important}#info{position:static!important;display:block!important;background:none!important;backdrop-filter:none!important;padding:0}#info .sheet{max-height:none;box-shadow:none;width:100%;animation:none}#info .x,.qract{display:none!important}.qrbox{width:120mm;box-shadow:none}.qrsheet h2{font-size:32px}}
+@media print{body.qrprint>*:not(#info){display:none!important}body.qrprint #info{display:block!important}body.qrprint #info{position:static!important;background:none!important;backdrop-filter:none!important;padding:0}#info .sheet{max-height:none;box-shadow:none;width:100%;animation:none}#info .x,.qract{display:none!important}.qrbox{width:120mm;box-shadow:none}.qrsheet h2{font-size:32px}}
 .fbsum,.panel>.mute:only-child{padding:22px}
+
+/* شهادة الحضور: تصميم 1414×1000 بنسبة A4 أفقي */
+.certwrap{display:grid;gap:18px}.certok{display:flex;gap:10px;align-items:center;justify-content:center;background:light-dark(#E8F6EE,#12301F);color:var(--ok);border-radius:16px;padding:12px 18px;text-align:center}
+.certscale{position:relative;width:100%;overflow:hidden;border-radius:12px;box-shadow:0 18px 50px rgba(21,19,43,.18);direction:ltr}
+.cert{position:absolute;left:0;top:0;width:1414px;height:1000px;transform-origin:0 0;background:#F6F5FB;color:#15132B;font-family:'Thmanyah Sans',sans-serif;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cside{position:absolute;left:0;top:0;width:380px;height:1000px;background:#15132B;color:#F6F5FB}.cring{position:absolute;inset:0;width:380px;height:1000px}
+.cnum{position:absolute;top:96px;width:100%;text-align:center}.cnum span{display:block;font-size:22px;color:#B8B3D9;font-weight:500}.cnum b{display:block;font-size:28px;letter-spacing:1px;margin-top:6px}
+.cqr{position:absolute;bottom:70px;width:100%;display:grid;justify-items:center;gap:12px}.qrw{background:#fff;border-radius:16px;padding:10px}.qrw svg{display:block;width:132px;height:132px}.cqr p{margin:0;font-size:18px;color:#B8B3D9;text-align:center;line-height:1.5}
+.cmain{position:absolute;left:420px;right:40px;top:40px;bottom:40px;border:2px solid #E4E1F0;border-radius:28px;padding:56px 72px;display:flex;flex-direction:column;text-align:right}
+.ctop{display:flex;justify-content:space-between;align-items:flex-start}.ctop img{height:96px;margin-top:-14px}.cslo{margin:0;font-weight:700;font-size:20px;color:#6B4EFF}
+.cmain h1{margin:34px 0 0;font-weight:900;font-size:92px;line-height:1}.cl{margin:30px 0 0;font-size:28px;color:#57536F;font-weight:500}
+.cname{margin:10px 0 0;font-weight:900;font-size:66px;color:#6B4EFF;line-height:1.2}.cbar{display:block;width:180px;height:8px;border-radius:8px;background:#D4F24A;margin-top:14px}
+.cev{margin:6px 0 0;font-weight:900;font-size:42px;line-height:1.3}.cmeta{display:flex;gap:44px;margin-top:26px;font-size:22px}.cmeta span{display:block;color:#8A86A8;font-weight:500}.cmeta b{display:block;margin-top:2px}
+.cfoot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end}.csig{width:300px;position:relative;display:grid}.csig img{position:absolute;right:40px;bottom:58px;height:104px;transform:rotate(-3deg)}
+.csig i{display:block;height:64px;border-bottom:2px solid #15132B}.csig b{margin-top:10px;font-size:22px}.csig span{font-size:18px;color:#8A86A8}.clic{margin:0;font-size:16px;color:#8A86A8;text-align:left;line-height:1.6}
+.certact{justify-content:center}
+@media print{body.certprint>*:not(#shell){display:none!important}body.certprint{margin:0!important;padding:0!important;background:#fff!important}
+body.certprint #shell,body.certprint #main,body.certprint .certwrap{display:block!important;margin:0!important;padding:0!important;max-width:none!important;width:auto!important}
+body.certprint .certwrap>:not(.certscale){display:none!important}
+body.certprint .certscale{width:297mm!important;height:209.5mm!important;box-shadow:none!important;border-radius:0!important;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
+body.certprint .cert{transform:scale(.79373)!important}}

@@ -90,3 +90,21 @@ revoke execute on function public.submit_feedback(uuid, int, text, text, text) f
 grant execute on function public.checkin_code(uuid, boolean) to authenticated;
 grant execute on function public.check_in(uuid, text) to authenticated;
 grant execute on function public.submit_feedback(uuid, int, text, text, text) to authenticated;
+
+-- ===== شهادات الحضور (أُضيفت لاحقاً؛ submit_feedback صارت تأخذ الاسم وتعيد رمز الشهادة) =====
+create sequence if not exists public.cert_seq;
+create table if not exists public.certificates (
+  id uuid primary key default gen_random_uuid(),
+  serial text not null unique,
+  token text not null unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 12),
+  event_id uuid not null references public.events(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  full_name text not null check (char_length(full_name) between 3 and 80),
+  issued_at timestamptz not null default now(),
+  unique (event_id, user_id)
+);
+alter table public.certificates enable row level security;
+drop policy if exists certs_read on public.certificates;
+create policy certs_read on public.certificates for select using (user_id = (select auth.uid()) or (select public.is_staff()));
+revoke insert, update, delete on public.certificates from authenticated, anon;
+-- الدالتان submit_feedback(…, p_name) و verify_certificate(p_token): انظر ترحيل certificates في Supabase

@@ -15,11 +15,11 @@ const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? u : '';
 const safeImg = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')) || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/posters\//.test(String(u || '')) ? u : '';
 const SEC0 = { announce: { on: true, title: 'الإعلانات', sub: '' }, journey: { on: true, title: 'رحلة 2027', sub: '' }, showcase: { on: true, title: 'أعمال المشاركين', sub: '' }, free: { on: true, title: 'دروس مجانية سريعة', sub: '' }, faq: { on: true, title: 'أسئلة شائعة', sub: '' } };
 const SECN = { announce: 'شريط الإعلانات', journey: 'رحلة الفعاليات', showcase: 'أعمال المشاركين', free: 'الدروس المجانية', faq: 'الأسئلة الشائعة' };
-const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور يفتح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية' };
+const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور يفتح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية', bad_name: 'اكتب اسمك الكامل كما تريده في الشهادة (3 أحرف على الأقل).' };
 const errMsg = e => { const m = String(e?.message || e || ''); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'حدث خطأ، حاول مرة أخرى' };
 
 /* ---------- البيانات ---------- */
-let db = { fb: [], site: { sec: JSON.parse(JSON.stringify(SEC0)), foot: { l1: '', l2: '' } }, events: [], stats: {}, regs: [], works: [], lessons: [], faq: [], staff: [], profiles: {} };
+let db = { fb: [], certs: [], site: { sec: JSON.parse(JSON.stringify(SEC0)), foot: { l1: '', l2: '' } }, events: [], stats: {}, regs: [], works: [], lessons: [], faq: [], staff: [], profiles: {} };
 let me = null, loaded = false;
 const sec = k => ({ ...SEC0[k], ...(db.site.sec[k] || {}) });
 const on = k => sec(k).on !== false;
@@ -46,9 +46,10 @@ async function reload() {
     me ? sb.from('registrations').select('*') : Promise.resolve({ data: [] }),
     staff ? sb.from('profiles').select('id,name,email,phone,from_place,role') : Promise.resolve({ data: [] }),
     mgr ? sb.from('staff_emails').select('*') : Promise.resolve({ data: [] }),
-    me ? sb.from('feedback').select('event_id,user_id,rating,benefit,recommend,next_topic,created_at') : Promise.resolve({ data: [] })];
-  const [site, ev, st, wk, lk, ls, fq, rg, pf, se, fbk] = await Promise.all(q);
-  const fail = [site, ev, st, wk, lk, ls, fq, rg, pf, se, fbk].find(r => r.error);
+    me ? sb.from('feedback').select('event_id,user_id,rating,benefit,recommend,next_topic,created_at') : Promise.resolve({ data: [] }),
+    me ? sb.from('certificates').select('event_id,user_id,serial,token,full_name') : Promise.resolve({ data: [] })];
+  const [site, ev, st, wk, lk, ls, fq, rg, pf, se, fbk, crt] = await Promise.all(q);
+  const fail = [site, ev, st, wk, lk, ls, fq, rg, pf, se, fbk, crt].find(r => r.error);
   if (fail) console.error(fail.error);
   (site.data || []).forEach(r => { if (r.key === 'sections') db.site.sec = r.value; if (r.key === 'footer') db.site.foot = r.value });
   db.events = (ev.data || []).map(mapEv);
@@ -61,6 +62,7 @@ async function reload() {
   db.lessons = (ls.data || []).map(l => ({ id: l.id, title: l.title, mins: l.minutes, ic: l.icon, video: l.video_url, pts: l.points || [], hidden: l.hidden }));
   db.faq = (fq.data || []).map(f => ({ id: f.id, q: f.q, a: f.a, hidden: f.hidden }));
   db.fb = (fbk.data || []).map(f => ({ ev: f.event_id, uid: f.user_id, rating: f.rating, benefit: f.benefit, rec: f.recommend, next: f.next_topic, t: Date.parse(f.created_at) }));
+  db.certs = (crt.data || []).map(c => ({ ev: c.event_id, uid: c.user_id, serial: c.serial, token: c.token, name: c.full_name }));
   db.staff = (se.data || []).map(s => { const p = Object.values(db.profiles).find(x => x.email === s.email); return { email: s.email, role: s.role, active: !!p, name: p?.name || '' } });
   loaded = true;
 }
@@ -209,6 +211,7 @@ const vEvents = () => `<div class="wrap page"><div class="ph"><div><h1>الفع�
  <div class="tools"><div class="srch">${ic('search', 20)}<input type="search" id="q" placeholder="ابحث باسم الفعالية أو المكان" value="${esc(q)}" aria-label="بحث"></div><div class="filters">${filterBtns()}</div></div>
  <div id="elist">${eventsList()}</div></div>${footer()}`;
 const isToday = e => { if (!(e.start <= TODAY && (e.end || e.start) >= TODAY)) return false; const [h, m] = e.t2.split(':').map(Number), n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m - 45 };
+const myCert = id => me && db.certs.find(c => c.ev === id && c.uid === me.id);
 const myFb = id => me && db.fb.find(f => f.ev === id && f.uid === me.id);
 function ticket(r, e) {
   const x = pd(e.start), past = (e.end || e.start) < TODAY;
@@ -217,7 +220,7 @@ function ticket(r, e) {
   <h3 style="font-size:21px">${esc(e.title)}</h3>
   <div class="tm"><span>${ic('date', 19)}${e.end ? when(e) : fmtY(e.start)}</span><span>${ic('time', 19)}${hours(e)}</span><span>${ic('place', 19)}${esc(e.place)}</span></div>
   <details><summary>تفاصيل الفعالية</summary><p style="margin-top:8px">${esc(e.desc)}</p><dl>${e.dur ? `<dt>المدة</dt><dd>${esc(e.dur)}</dd>` : ''}${e.note ? `<dt>الأيام</dt><dd>${esc(e.note)}</dd>` : ''}<dt>التوقيت</dt><dd>${hours(e)}</dd><dt>المكان</dt><dd>${esc(e.place)}</dd></dl></details>
-  <div class="tact">${!r.att && isToday(e) ? `<button class="btn b-lime b-sm" data-scan>${ic('attendance', 18)}سجّل حضورك</button>` : ''}${r.att && !myFb(e.id) ? `<button class="btn b-lime b-sm" data-fb="${e.id}">${ic('star', 18)}قيّم الفعالية</button>` : ''}${r.att ? `<button class="btn b-vio b-sm" data-submit="${e.id}">${ic('upload', 18)}اعرض عملك</button>` : ''}${past ? '' : `<button class="btn b-line b-sm" data-ics="${e.id}">${ic('calendar_add', 18)}أضف إلى تقويمك</button>${r.att ? '' : `<button class="btn b-line b-sm" data-cancel="${e.id}">إلغاء الحجز</button>`}`}</div></div></article>`
+  <div class="tact">${!r.att && isToday(e) ? `<button class="btn b-lime b-sm" data-scan>${ic('attendance', 18)}سجّل حضورك</button>` : ''}${r.att && !myFb(e.id) ? `<button class="btn b-lime b-sm" data-fb="${e.id}">${ic('star', 18)}قيّم واستلم شهادتك</button>` : ''}${myCert(e.id) ? `<a class="btn b-lime b-sm" href="#cert/${myCert(e.id).token}">${ic('certificate', 18)}شهادتي</a>` : ''}${r.att ? `<button class="btn b-vio b-sm" data-submit="${e.id}">${ic('upload', 18)}اعرض عملك</button>` : ''}${past ? '' : `<button class="btn b-line b-sm" data-ics="${e.id}">${ic('calendar_add', 18)}أضف إلى تقويمك</button>${r.att ? '' : `<button class="btn b-line b-sm" data-cancel="${e.id}">إلغاء الحجز</button>`}`}</div></div></article>`
 }
 function vMine() {
   const rs = db.regs.filter(r => r.uid === me.id && r.st !== 'cx').map(r => ({ r, e: evById(r.ev) })).filter(x => x.e).sort((a, b) => a.e.start.localeCompare(b.e.start));
@@ -477,6 +480,7 @@ function route() {
   if (!loaded) return;
   let h = decodeURIComponent(location.hash.slice(1)) || 'home'; const r = role(); clearInterval(ctimer);
   if (/access_token|error_description|type=recovery/.test(h)) h = 'home';
+  if (h.startsWith('cert/')) { const tk = h.slice(5).replace(/[^0-9a-f]/gi, '').slice(0, 12); $('#shell').innerHTML = `<main id="main"><div class="wrap page"><p class="mute">جارٍ التحقق من الشهادة…</p></div></main>`; cur = 'cert'; chrome('cert', r === 'admin' || r === 'manager'); window.scrollTo(0, 0); loadCert(tk); return }
   if (h.startsWith('checkin/')) { const p = parseCheckin('#' + h), to = r === 'visitor' ? 'mine' : 'home'; history.replaceState(null, '', location.pathname + '#' + to); h = to; if (p) setTimeout(() => doCheckin(p.id, p.code), 0) }
   if (h === 'login') { if (r === 'guest') openAuth('in'); h = START[r]; history.replaceState(null, '', '#' + h) }
   const staff = r === 'admin' || r === 'manager';
@@ -542,8 +546,9 @@ const fbHTML = (id, after) => `<form id="fFb" class="f fbform" data-ev="${id}" n
  <fieldset><legend>١. كيف تقيّم الفعالية بشكل عام؟</legend><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-rate="${n}" aria-pressed="false" aria-label="${n} من 5">${ic('star', 30)}</button>`).join('')}</div></fieldset>
  <fieldset><legend>٢. قد إيش استفدت عملياً؟</legend>${OPT('benefit', [['high', 'كثير'], ['mid', 'متوسط'], ['low', 'قليل']])}</fieldset>
  <fieldset><legend>٣. تنصح صديقك يحضرها؟</legend>${OPT('rec', [['yes', 'أكيد'], ['maybe', 'يمكن'], ['no', 'لا']])}</fieldset>
+ <label>اسمك الكامل كما تريده في الشهادة<input name="cname" required maxlength="80" value="${esc(myCert(id)?.name || me?.name || '')}" autocomplete="name"></label>
  <label>٤. وش تحب نقدّم في الفعالية الجاية؟ <span class="mute">(اختياري)</span><textarea name="next" rows="2" maxlength="300" placeholder="مثلاً: تصميم بالذكاء الاصطناعي، تحليل بيانات…"></textarea></label>
- <p class="err" id="eFb" role="alert"></p><button class="btn b-vio" type="submit">إرسال التقييم</button><button class="btn b-line" type="button" data-x>لاحقاً</button></form>`;
+ <p class="err" id="eFb" role="alert"></p><button class="btn b-vio" type="submit">إرسال واستلام الشهادة</button><button class="btn b-line" type="button" data-x>لاحقاً</button></form>`;
 function fbForm(id) { openInfo(`${xBtn}${fbHTML(id, false)}`) }
 function fbPanel(fbs) {
   if (!fbs.length) return `<div class="panel" style="margin-top:16px"><p class="mute">لا توجد تقييمات بعد. يظهر الاستبيان للمشارك مباشرة بعد مسح رمز الحضور في آخر الفعالية.</p></div>`;
@@ -566,6 +571,33 @@ async function showQR(id, reset, btn) {
     if (reset) toast('جُدِّد الرمز، والقديم لم يعد يعمل', 'lock')
   })
 }
+/* ---------- شهادة الحضور (A4 أفقي) ---------- */
+const CTYPE = { w: 'ورشة', p: 'البرنامج', c: 'المعسكر' };
+async function loadCert(tk) {
+  const [{ data, error }] = await Promise.all([sb.rpc('verify_certificate', { p_token: tk }), loadJs('/assets/vendor/qrcode.js').catch(() => { })]);
+  if (cur !== 'cert') return;
+  const c = data && data[0];
+  if (error || !c) { $('#main').innerHTML = `<div class="wrap page"><div class="empty">${ic('certificate', 44)}<h2 style="margin:0">لم نجد شهادة بهذا الرمز</h2><p class="mute">تأكد من الرابط أو من مسح الرمز المطبوع على الشهادة.</p><a class="btn b-vio" href="#home">الرئيسية</a></div></div>`; return }
+  const url = `${location.origin}/#cert/${tk}`; let qr = '';
+  if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; qr = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#15132B"/></svg>` }
+  const mine = me && db.certs.some(x => x.token === tk), date = c.end_date ? `${fmt(c.start_date)} – ${fmtY(c.end_date)}` : fmtY(c.start_date);
+  $('#main').innerHTML = `<div class="wrap page certwrap"><div class="certok">${ic('check', 22)}<span><b>شهادة صحيحة</b> صادرة من مبادرة مايند سيت · رقم <bdi dir="ltr">${esc(c.serial)}</bdi></span></div>
+ <div class="certscale" id="certScale"><div class="cert" id="cert" dir="rtl">
+  <div class="cside"><div class="cnum"><span>رقم الشهادة</span><b dir="ltr">${esc(c.serial)}</b></div>
+   <svg class="cring" viewBox="0 0 380 1000" aria-hidden="true"><g transform="rotate(-12 190 500)"><ellipse cx="190" cy="500" rx="150" ry="62" fill="none" stroke="#6B4EFF" stroke-width="6"/><ellipse cx="190" cy="500" rx="230" ry="94" fill="none" stroke="#B9A8FF" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 12" stroke-linecap="round"/><ellipse cx="190" cy="500" rx="320" ry="131" fill="none" stroke="#B9A8FF" stroke-opacity=".18" stroke-width="2"/></g><path d="M190 455 C193.6 483.8 204.4 494.6 233.2 498.2 C204.4 501.8 193.6 512.6 190 541.4 C186.4 512.6 175.6 501.8 146.8 498.2 C175.6 494.6 186.4 483.8 190 455Z" fill="#D4F24A"/></svg>
+   <div class="cqr">${qr ? `<div class="qrw">${qr}</div>` : ''}<p>امسح الرمز للتحقق<br>من صحة الشهادة</p></div></div>
+  <div class="cmain"><div class="ctop"><p class="cslo">وعــي • تجربــة • تــمكين</p><img src="/assets/logo-light.svg" alt="مايند سيت"></div>
+   <h1>شهادة حضـور</h1><p class="cl">تُمنح هذه الشهادة إلى</p><p class="cname">${esc(c.full_name)}</p><i class="cbar"></i>
+   <p class="cl">تقديراً لحضور ${CTYPE[c.type] || 'فعالية'}</p><p class="cev">«${esc(c.title)}»</p>
+   <div class="cmeta"><div><span>التاريخ</span><b>${date}</b></div>${c.duration ? `<div><span>المدة</span><b>${esc(c.duration)}</b></div>` : ''}${c.place ? `<div><span>المكان</span><b>${esc(c.place)}</b></div>` : ''}</div>
+   <div class="cfoot"><div class="csig"><img src="/assets/signature.png" alt="توقيع رئيس المبادرة"><i></i><b>ميثم بن أحمد الشيدي</b><span>رئيس مبادرة مايند سيت</span></div><p class="clic">مبادرة مرخّصة من<br>وزارة الثقافة والرياضة والشباب<br>ترخيص رقم 437/2023</p></div></div>
+ </div></div>
+ <div class="tact certact"><button class="btn b-vio" data-certprint>${ic('download', 20)}حفظ PDF / طباعة A4</button><button class="btn b-line" data-qrcopy="${esc(url)}">${ic('link', 20)}نسخ رابط التحقق</button>${mine ? '<a class="btn b-line" href="#mine">فعالياتي</a>' : ''}</div>
+ <p class="mute" style="text-align:center;font-size:14px">${mine ? 'عند الحفظ اختر «حفظ كـ PDF»، والمقاس A4 أفقي بدون هوامش.' : ''}</p></div>`;
+  fitCert()
+}
+function fitCert() { const w = $('#certScale'), c = $('#cert'); if (!w || !c) return; const k = w.clientWidth / 1414; c.style.transform = `scale(${k})`; w.style.height = `${1000 * k}px` }
+window.addEventListener('resize', fitCert);
 let scanStream = null, scanRaf = 0;
 function stopScan() { cancelAnimationFrame(scanRaf); if (scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null }
 async function openScanner() {
@@ -605,7 +637,8 @@ document.addEventListener('click', async ev => {
   else if (d.qr) showQR(d.qr, false, t);
   else if (d.qrnew) { if (!confirm('تجديد الرمز يُبطل الرمز القديم وأي نسخة مطبوعة منه. متابعة؟')) return; showQR(d.qrnew, true, t) }
   else if (d.qrcopy) navigator.clipboard?.writeText(d.qrcopy).then(() => toast('نُسخ رابط الحضور', 'link'), () => toast('تعذّر النسخ', 'info'));
-  else if ('qrprint' in d) print();
+  else if ('qrprint' in d) { const st = document.createElement('style'); st.textContent = '@page{size:A4 portrait;margin:12mm}'; document.head.appendChild(st); document.body.classList.add('qrprint'); print(); setTimeout(() => { document.body.classList.remove('qrprint'); st.remove() }, 500) }
+  else if ('certprint' in d) { const st = document.createElement('style'); st.textContent = '@page{size:A4 landscape;margin:0}'; document.head.appendChild(st); document.body.classList.add('certprint'); print(); setTimeout(() => { document.body.classList.remove('certprint'); st.remove() }, 500) }
   else if (d.rate) { $$('[data-rate]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.rate <= +d.rate)); $('#fFb').rating.value = d.rate }
   else if (d.slide !== undefined) { setSlide(+d.slide); startCar() }
   else if (d.next) { setSlide(ci + (+d.next)); startCar() }
@@ -713,7 +746,7 @@ sub('#fEv', async (form, f) => {
   $('#evd').classList.remove('on'); toast(f.id ? 'حُفظت التعديلات' : me.role === 'manager' ? 'نُشرت الفعالية' : 'أُرسلت الفعالية للمدير للاعتماد', f.id ? 'check' : 'approve'); await refresh()
 });
 document.addEventListener('submit', async e => {
-  if (e.target.id === 'fFb') { e.preventDefault(); const f = e.target, btn = f.querySelector('[type=submit]'), v = Object.fromEntries(new FormData(f)); if (!v.rating || !v.benefit || !v.rec) { $('#eFb').textContent = 'أجب عن الأسئلة الثلاثة الأولى.'; return } await busy(btn, async () => { const { error } = await sb.rpc('submit_feedback', { p_event: f.dataset.ev, p_rating: +v.rating, p_benefit: v.benefit, p_recommend: v.rec, p_next: String(v.next || '').trim() }); if (error) { $('#eFb').textContent = errMsg(error); return } closeDlgs(); toast('شكراً، وصلنا تقييمك', 'star'); await refresh() }); return }
+  if (e.target.id === 'fFb') { e.preventDefault(); const f = e.target, btn = f.querySelector('[type=submit]'), v = Object.fromEntries(new FormData(f)); if (!v.rating || !v.benefit || !v.rec) { $('#eFb').textContent = 'أجب عن الأسئلة الثلاثة الأولى.'; return } await busy(btn, async () => { const { data: tk, error } = await sb.rpc('submit_feedback', { p_event: f.dataset.ev, p_rating: +v.rating, p_benefit: v.benefit, p_recommend: v.rec, p_next: String(v.next || '').trim(), p_name: String(v.cname || '').trim() }); if (error) { $('#eFb').textContent = errMsg(error); return } await reload(); rerender(); openInfo(`${xBtn}<div class="ckres"><span class="ckok">${ic('certificate', 44)}</span><h2 id="infoT">شكراً، شهادتك جاهزة</h2><p class="mute">احفظها PDF أو اطبعها على ورق A4.</p><a class="btn b-vio" href="#cert/${esc(tk)}" data-x style="width:100%">عرض الشهادة</a></div>`) }); return }
   const id = e.target.id; if (!['fPro', 'fSite', 'fLs', 'fFq', 'fStaff'].includes(id)) return; e.preventDefault();
   const btn = e.target.querySelector('[type=submit]'), f = Object.fromEntries(new FormData(e.target));
   await busy(btn, async () => {
