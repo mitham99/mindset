@@ -510,6 +510,7 @@ function route() {
   if (/access_token|error_description|type=recovery/.test(h)) h = 'home';
   if (h.startsWith('cert/')) { const tk = h.slice(5).replace(/[^0-9a-f]/gi, '').slice(0, 12); $('#shell').innerHTML = `<main id="main"><div class="wrap page"><p class="mute">جارٍ التحقق من الشهادة…</p></div></main>`; cur = 'cert'; chrome('cert', r === 'admin' || r === 'manager'); window.scrollTo(0, 0); loadCert(tk); return }
   if (h.startsWith('checkin/')) { const p = parseCheckin('#' + h), to = r === 'visitor' ? 'mine' : 'home'; history.replaceState(null, '', location.pathname + '#' + to); h = to; if (p) setTimeout(() => doCheckin(p.id, p.code), 0) }
+  if (/^(reg|ev)\//.test(h)) { const id = h.split('/')[1].replace(/[^0-9a-f-]/gi, '').slice(0, 36), book = h.startsWith('reg/'); history.replaceState(null, '', location.pathname + '#events'); h = 'events'; setTimeout(() => { if (!evById(id)) { toast('الفعالية غير متاحة', 'info'); return } evInfo(id); if (book && !myReg(id)) register(id) }, 0) }
   if (h === 'login') { if (r === 'guest') openAuth('in'); h = START[r]; history.replaceState(null, '', '#' + h) }
   const staff = r === 'admin' || r === 'manager';
   const page = ANCH.includes(h) ? 'home' : h;
@@ -534,15 +535,15 @@ function setTab(t) { $('#tIn').setAttribute('aria-selected', t !== 'up'); $('#tU
 async function authed(act) {
   const { data: { session } } = await sb.auth.getSession();
   if (session) return true;
-  me = null; cur = ''; route(); pending = act; try { sessionStorage.setItem('ms_pending', JSON.stringify(act)) } catch (e) { }
+  me = null; cur = ''; route(); pending = act; try { localStorage.setItem('ms_pending', JSON.stringify(act)) } catch (e) { }
   openAuth('in', 'انتهت جلستك على هذا الجهاز. سجّل دخولك مرة ثانية وبنكمل لك الخطوة.'); return false
 }
-function need(act, why) { if (me && me.role === 'visitor') return true; if (me) { toast('هذه الخدمة لحسابات الزوار', 'info'); return false } pending = act; try { sessionStorage.setItem('ms_pending', JSON.stringify(act)) } catch (e) { } openAuth('in', why); return false }
+function need(act, why) { if (me && me.role === 'visitor') return true; if (me) { toast('هذه الخدمة لحسابات الزوار', 'info'); return false } pending = act; try { localStorage.setItem('ms_pending', JSON.stringify(act)) } catch (e) { } openAuth('in', why); return false }
 async function afterLogin() {
   $('#auth').classList.remove('on'); $$('#auth form').forEach(f => f.reset());
   if (me.role === 'visitor' && (!me.phone || !me.from)) { const f = $('#fDone'); f.email.value = me.email; $('#doneWhy').textContent = `أهلاً ${me.name || ''}. بقي رقم هاتفك ومن أين أنت.`; $('#eDone').textContent = ''; openAuth('done'); return }
   toast(`أهلاً ${(me.name || '').split(' ')[0]}`, 'user');
-  let p = pending; if (!p) { try { p = JSON.parse(sessionStorage.getItem('ms_pending') || 'null') } catch (e) { } } pending = null; try { sessionStorage.removeItem('ms_pending') } catch (e) { }
+  let p = pending; if (!p) { try { p = JSON.parse(localStorage.getItem('ms_pending') || 'null') } catch (e) { } } pending = null; try { localStorage.removeItem('ms_pending') } catch (e) { }
   if (me.role !== 'visitor') { cur = ''; go(START[me.role]); return }
   cur = ''; route();
   if (p) { if (p.t === 'reg') { await register(p.id); go('mine') } else if (p.t === 'lesson') lessonInfo(p.id); else if (p.t === 'work') workInfo(p.id); else if (p.t === 'submit') openSubmit(p.id); else if (p.t === 'go') go(p.id); else if (p.t === 'checkin') doCheckin(p.id, p.code) }
