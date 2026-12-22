@@ -530,7 +530,7 @@ const rerender = () => { const y = scrollY; cur = ''; route(); scrollTo(0, y) };
 const refresh = async () => { await reload(); rerender(); if ($('#drw').classList.contains('on')) $('#dpan').innerHTML = drawerHTML() };
 
 /* ---------- الدخول والحجز ---------- */
-function openAuth(tab, why) { if (!$('#auth').classList.contains('on')) lastFocus = document.activeElement; closeDrawer(); $('#auth').classList.add('on'); setTab(tab); $('#authWhy').textContent = why || 'ادخل ببريدك الإلكتروني وكلمة المرور، أو أنشئ حساباً جديداً.'; setTimeout(() => { const f = $('#auth form:not([hidden]) input:not([type=hidden])'); f && f.focus() }, 60) }
+function openAuth(tab, why) { if (!$('#auth').classList.contains('on')) lastFocus = document.activeElement; closeDrawer(); $('#info').classList.remove('on'); $('#auth').classList.add('on'); setTab(tab); $('#authWhy').textContent = why || 'ادخل ببريدك الإلكتروني وكلمة المرور، أو أنشئ حساباً جديداً.'; setTimeout(() => { const f = $('#auth form:not([hidden]) input:not([type=hidden])'); f && f.focus() }, 60) }
 function setTab(t) { $('#tIn').setAttribute('aria-selected', t !== 'up'); $('#tUp').setAttribute('aria-selected', t === 'up'); ['in', 'up', 'set', 'done', 'new'].forEach(k => { $('#f' + k[0].toUpperCase() + k.slice(1)).hidden = t !== k }); const sub = ['set', 'done', 'new'].includes(t); $('#authTabs').hidden = sub; $('#gWrap').hidden = sub || !GOOGLE_ENABLED; $('#eG').textContent = ''; $('#authT').textContent = { up: 'حساب جديد', set: 'أول دخول', done: 'أكمل بياناتك', new: 'كلمة مرور جديدة' }[t] || 'تسجيل الدخول' }
 async function authed(act) {
   const { data: { session } } = await sb.auth.getSession();
