@@ -510,7 +510,7 @@ function route() {
   if (/access_token|error_description|type=recovery/.test(h)) h = 'home';
   if (h.startsWith('cert/')) { const tk = h.slice(5).replace(/[^0-9a-f]/gi, '').slice(0, 12); $('#shell').innerHTML = `<main id="main"><div class="wrap page"><p class="mute">جارٍ التحقق من الشهادة…</p></div></main>`; cur = 'cert'; chrome('cert', r === 'admin' || r === 'manager'); window.scrollTo(0, 0); loadCert(tk); return }
   if (h.startsWith('checkin/')) { const p = parseCheckin('#' + h), to = r === 'visitor' ? 'mine' : 'home'; history.replaceState(null, '', location.pathname + '#' + to); h = to; if (p) setTimeout(() => doCheckin(p.id, p.code), 0) }
-  if (/^(reg|ev)\//.test(h)) { const id = h.split('/')[1].replace(/[^0-9a-f-]/gi, '').slice(0, 36), book = h.startsWith('reg/'); history.replaceState(null, '', location.pathname + '#events'); h = 'events'; setTimeout(() => { if (!evById(id)) { toast('الفعالية غير متاحة', 'info'); return } evInfo(id); if (book && !myReg(id)) register(id) }, 0) }
+  if (/^(reg|ev)\//.test(h)) { const id = h.split('/')[1].replace(/[^0-9a-f-]/gi, '').slice(0, 36); history.replaceState(null, '', location.pathname + '#events'); h = 'events'; setTimeout(() => { if (!evById(id)) { toast('الفعالية غير متاحة', 'info'); return } evInfo(id) }, 0) }
   if (h === 'login') { if (r === 'guest') openAuth('in'); h = START[r]; history.replaceState(null, '', '#' + h) }
   const staff = r === 'admin' || r === 'manager';
   const page = ANCH.includes(h) ? 'home' : h;
