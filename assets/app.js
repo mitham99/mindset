@@ -61,7 +61,7 @@ async function reload() {
   db.works = (wk.data || []).map(w => ({ id: w.id, uid: w.user_id, name: w.author_name, ev: w.event_id, kind: w.kind, img: safeImg(w.image_url), title: w.title, desc: w.description, link: w.link, st: w.status === 'ok' ? 'ok' : w.status, hidden: w.hidden, t: Date.parse(w.created_at), likes: likes.filter(l => l.work_id === w.id).length, liked: me && likes.some(l => l.work_id === w.id && l.user_id === me.id) ? [me.id] : [] }));
   db.lessons = (ls.data || []).map(l => ({ id: l.id, title: l.title, mins: l.minutes, ic: l.icon, video: l.video_url, pts: l.points || [], hidden: l.hidden }));
   db.faq = (fq.data || []).map(f => ({ id: f.id, q: f.q, a: f.a, hidden: f.hidden }));
-  db.fb = (fbk.data || []).map(f => ({ ev: f.event_id, uid: f.user_id, rating: f.rating, benefit: f.benefit, rec: f.recommend, next: f.next_topic, t: Date.parse(f.created_at) }));
+  db.fb = (fbk.data || []).map(f => ({ ev: f.event_id, uid: f.user_id, rating: f.rating, benefit: f.benefit, rec: f.recommend, next: f.next_topic, comment: f.comment || '', improve: f.improve || '', t: Date.parse(f.created_at) }));
   db.certs = (crt.data || []).map(c => ({ ev: c.event_id, uid: c.user_id, serial: c.serial, token: c.token, name: c.full_name }));
   db.staff = (se.data || []).map(s => { const p = Object.values(db.profiles).find(x => x.email === s.email); return { email: s.email, role: s.role, active: !!p, name: p?.name || '' } });
   loaded = true;
@@ -585,7 +585,9 @@ const fbHTML = (id, after) => `<form id="fFb" class="f fbform" data-ev="${id}" n
  <fieldset><legend>٢. قد إيش استفدت عملياً؟</legend>${OPT('benefit', [['high', 'كثير'], ['mid', 'متوسط'], ['low', 'قليل']])}</fieldset>
  <fieldset><legend>٣. تنصح صديقك يحضرها؟</legend>${OPT('rec', [['yes', 'أكيد'], ['maybe', 'يمكن'], ['no', 'لا']])}</fieldset>
  <label>اسمك الكامل كما تريده في الشهادة<input name="cname" required maxlength="80" value="${esc(myCert(id)?.name || me?.name || '')}" autocomplete="name"></label>
- <label>٤. وش تحب نقدّم في الفعالية الجاية؟ <span class="mute">(اختياري)</span><textarea name="next" rows="2" maxlength="300" placeholder="مثلاً: تصميم بالذكاء الاصطناعي، تحليل بيانات…"></textarea></label>
+ <label>٤. انطباعك وملاحظاتك عن الفعالية <span class="mute">(اختياري)</span><textarea name="comment" rows="3" maxlength="600" placeholder="قول لنا بكل صراحة: وش عجبك؟ ووش ما عجبك؟"></textarea></label>
+ <label>٥. وش نحسّن في ورشنا الجاية؟ <span class="mute">(اختياري)</span><textarea name="improve" rows="2" maxlength="600" placeholder="مثلاً: الوقت، طريقة الشرح، التطبيق العملي…"></textarea></label>
+ <label>٦. وش تحب نقدّم في الفعالية الجاية؟ <span class="mute">(اختياري)</span><textarea name="next" rows="2" maxlength="300" placeholder="مثلاً: تصميم بالذكاء الاصطناعي، تحليل بيانات…"></textarea></label>
  <p class="err" id="eFb" role="alert"></p><button class="btn b-vio" type="submit">إرسال واستلام الشهادة</button><button class="btn b-line" type="button" data-x>لاحقاً</button></form>`;
 function fbForm(id) { openInfo(`${xBtn}${fbHTML(id, false)}`) }
 function fbPanel(fbs) {
@@ -791,7 +793,7 @@ sub('#fEv', async (form, f) => {
   $('#evd').classList.remove('on'); toast(f.id ? 'حُفظت التعديلات' : me.role === 'manager' ? 'نُشرت الفعالية' : 'أُرسلت الفعالية للمدير للاعتماد', f.id ? 'check' : 'approve'); await refresh()
 });
 document.addEventListener('submit', async e => {
-  if (e.target.id === 'fFb') { e.preventDefault(); const f = e.target, btn = f.querySelector('[type=submit]'), v = Object.fromEntries(new FormData(f)); if (!v.rating || !v.benefit || !v.rec) { $('#eFb').textContent = 'أجب عن الأسئلة الثلاثة الأولى.'; return } await busy(btn, async () => { const { data: tk, error } = await sb.rpc('submit_feedback', { p_event: f.dataset.ev, p_rating: +v.rating, p_benefit: v.benefit, p_recommend: v.rec, p_next: String(v.next || '').trim(), p_name: String(v.cname || '').trim() }); if (error) { $('#eFb').textContent = errMsg(error); return } await reload(); rerender(); openInfo(`${xBtn}<div class="ckres"><span class="ckok">${ic('certificate', 44)}</span><h2 id="infoT">شكراً، شهادتك جاهزة</h2><p class="mute">احفظها PDF أو اطبعها على ورق A4.</p><a class="btn b-vio" href="#cert/${esc(tk)}" data-x style="width:100%">عرض الشهادة</a></div>`) }); return }
+  if (e.target.id === 'fFb') { e.preventDefault(); const f = e.target, btn = f.querySelector('[type=submit]'), v = Object.fromEntries(new FormData(f)); if (!v.rating || !v.benefit || !v.rec) { $('#eFb').textContent = 'أجب عن الأسئلة الثلاثة الأولى.'; return } await busy(btn, async () => { const { data: tk, error } = await sb.rpc('submit_feedback', { p_event: f.dataset.ev, p_rating: +v.rating, p_benefit: v.benefit, p_recommend: v.rec, p_next: String(v.next || '').trim(), p_name: String(v.cname || '').trim(), p_comment: String(v.comment || '').trim(), p_improve: String(v.improve || '').trim() }); if (error) { $('#eFb').textContent = errMsg(error); return } await reload(); rerender(); openInfo(`${xBtn}<div class="ckres"><span class="ckok">${ic('certificate', 44)}</span><h2 id="infoT">شكراً، شهادتك جاهزة</h2><p class="mute">احفظها PDF أو اطبعها على ورق A4.</p><a class="btn b-vio" href="#cert/${esc(tk)}" data-x style="width:100%">عرض الشهادة</a></div>`) }); return }
   const id = e.target.id; if (!['fPro', 'fSite', 'fLs', 'fFq', 'fStaff'].includes(id)) return; e.preventDefault();
   const btn = e.target.querySelector('[type=submit]'), f = Object.fromEntries(new FormData(e.target));
   await busy(btn, async () => {
