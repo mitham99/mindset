@@ -15,7 +15,7 @@ const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? u : '';
 const safeImg = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')) || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/(posters|works)\//.test(String(u || '')) ? u : '';
 const SEC0 = { announce: { on: true, title: 'الإعلانات', sub: '' }, journey: { on: true, title: 'رحلة 2027', sub: '' }, showcase: { on: true, title: 'أعمال المشاركين', sub: '' }, free: { on: true, title: 'دروس مجانية سريعة', sub: '' }, faq: { on: true, title: 'أسئلة شائعة', sub: '' } };
 const SECN = { announce: 'شريط الإعلانات', journey: 'رحلة الفعاليات', showcase: 'أعمال المشاركين', free: 'الدروس المجانية', faq: 'الأسئلة الشائعة' };
-const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', checkin_closed: 'تسجيل الحضور يفتح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية', bad_name: 'اكتب اسمك الكامل كما تريده في الشهادة (3 أحرف على الأقل).' };
+const ERR = { closed: 'التسجيل مغلق لهذه الفعالية', not_authenticated: 'سجّل دخولك أولاً', attendance_required: 'يمكنك عرض عملك بعد تسجيل حضورك في الفعالية', manager_approval_required: 'اعتماد الفعالية للمدير فقط', forbidden: 'ليست لديك صلاحية لهذا الإجراء', cannot_remove_manager: 'لا يمكن إزالة المدير', bad_code: 'رمز الحضور غير صحيح أو تم تجديده. امسح الرمز المعروض في القاعة الآن.', not_registered: 'ما لقينا حجزك في هذه الورشة. احجز مقعدك أولاً ثم سجّل حضورك.', checkin_closed: 'تسجيل الحضور يفتح في آخر الفعالية: من قبل نهايتها بـ45 دقيقة إلى ساعة بعد نهايتها.', not_attended: 'التقييم متاح بعد تسجيل حضورك في الفعالية', bad_name: 'اكتب اسمك الكامل كما تريده في الشهادة (3 أحرف على الأقل).' };
 const errMsg = e => { if (e?.code === '42501' || e?.code === 'PGRST301' || /JWT/i.test(String(e?.message || ''))) return 'انتهت جلستك. سجّل خروجك وادخل مرة ثانية.'; const m = String(e?.message || e || ''); const k = Object.keys(ERR).find(k => m.includes(k)); return k ? ERR[k] : 'حدث خطأ، حاول مرة أخرى' };
 
 /* ---------- البيانات ---------- */
@@ -220,7 +220,7 @@ function ticket(r, e) {
   <h3 style="font-size:21px">${esc(e.title)}</h3>
   <div class="tm"><span>${ic('date', 19)}${e.end ? when(e) : fmtY(e.start)}</span><span>${ic('time', 19)}${hours(e)}</span><span>${ic('place', 19)}${esc(e.place)}</span></div>
   <details><summary>تفاصيل الفعالية</summary><p style="margin-top:8px">${esc(e.desc)}</p><dl>${e.dur ? `<dt>المدة</dt><dd>${esc(e.dur)}</dd>` : ''}${e.note ? `<dt>الأيام</dt><dd>${esc(e.note)}</dd>` : ''}<dt>التوقيت</dt><dd>${hours(e)}</dd><dt>المكان</dt><dd>${esc(e.place)}</dd></dl></details>
-  <div class="tact">${!r.att && isToday(e) ? `<button class="btn b-lime b-sm" data-scan>${ic('attendance', 18)}سجّل حضورك</button>` : ''}${r.att && !myFb(e.id) ? `<button class="btn b-lime b-sm" data-fb="${e.id}">${ic('star', 18)}قيّم واستلم شهادتك</button>` : ''}${myCert(e.id) ? `<a class="btn b-lime b-sm" href="#cert/${myCert(e.id).token}">${ic('certificate', 18)}شهادتي</a>` : ''}${r.att ? `<button class="btn b-vio b-sm" data-submit="${e.id}">${ic('upload', 18)}اعرض عملك</button>` : ''}${past ? '' : `<button class="btn b-line b-sm" data-ics="${e.id}">${ic('calendar_add', 18)}أضف إلى تقويمك</button>${r.att ? '' : `<button class="btn b-line b-sm" data-cancel="${e.id}">إلغاء الحجز</button>`}`}</div></div></article>`
+  <div class="tact">${!r.att && isToday(e) ? (/اونلاين|أونلاين|online|زوم|zoom|meet/i.test(e.place || '') ? `<button class="btn b-lime b-sm" data-onci="${e.id}">${ic('attendance', 18)}سجّل حضورك وقيّم</button>` : `<button class="btn b-lime b-sm" data-scan>${ic('attendance', 18)}سجّل حضورك</button>`) : ''}${r.att && !myFb(e.id) ? `<button class="btn b-lime b-sm" data-fb="${e.id}">${ic('star', 18)}قيّم واستلم شهادتك</button>` : ''}${myCert(e.id) ? `<a class="btn b-lime b-sm" href="#cert/${myCert(e.id).token}">${ic('certificate', 18)}شهادتي</a>` : ''}${r.att ? `<button class="btn b-vio b-sm" data-submit="${e.id}">${ic('upload', 18)}اعرض عملك</button>` : ''}${past ? '' : `<button class="btn b-line b-sm" data-ics="${e.id}">${ic('calendar_add', 18)}أضف إلى تقويمك</button>${r.att ? '' : `<button class="btn b-line b-sm" data-cancel="${e.id}">إلغاء الحجز</button>`}`}</div></div></article>`
 }
 function vMine() {
   const rs = db.regs.filter(r => r.uid === me.id && r.st !== 'cx').map(r => ({ r, e: evById(r.ev) })).filter(x => x.e).sort((a, b) => a.e.start.localeCompare(b.e.start));
@@ -571,7 +571,7 @@ const parseCheckin = txt => { const m = String(txt || '').match(/#checkin\/([0-9
 async function doCheckin(id, code) {
   if (!need({ t: 'checkin', id, code }, 'سجّل دخولك أو أنشئ حساباً ليُسجَّل حضورك في الفعالية.')) return;
   if (!(await authed({ t: 'checkin', id, code }))) return;
-  const { data, error } = await sb.rpc('check_in', { p_event: id, p_code: code });
+  const { data, error } = code ? await sb.rpc('check_in', { p_event: id, p_code: code }) : await sb.rpc('check_in_online', { p_event: id });
   if (error) { openInfo(`${xBtn}<div class="ckres">${ic('info', 56)}<h2 id="infoT">لم يُسجَّل الحضور</h2><p class="mute">${esc(errMsg(error))}</p><button class="btn b-vio" data-x>حسناً</button></div>`); return }
   await reload(); rerender();
   const e = evById(id) || { title: '' };
@@ -670,6 +670,7 @@ document.addEventListener('click', async ev => {
   else if ('submit' in d) { if (need({ t: 'submit', id: d.submit || '' }, 'سجّل دخولك لعرض ما أنجزته في الفعاليات.')) { closeDlgs(); openSubmit(d.submit) } }
   else if (d.ics) ics(d.ics);
   else if (d.wkdel) { const w = db.works.find(x => x.id === d.wkdel); if (!w || !confirm(`حذف «${w.title}» نهائياً؟ لا يمكن التراجع عن الحذف.`)) return; await busy(t, async () => { const { error } = await sb.from('works').delete().eq('id', w.id); if (error) { toast(errMsg(error), 'info'); return } const m = w.img && w.img.match(/\/public\/works\/(.+)$/); if (m) await sb.storage.from('works').remove([decodeURIComponent(m[1])]); closeDlgs(); toast('حُذف العمل', 'trash'); await refresh() }) }
+  else if (d.onci) doCheckin(d.onci, null);
   else if ('scan' in d) { if (need({ t: 'go', id: 'mine' }, 'سجّل دخولك أولاً ثم امسح رمز الحضور.')) openScanner() }
   else if (d.fb) fbForm(d.fb);
   else if (d.qr) showQR(d.qr, false, t);
